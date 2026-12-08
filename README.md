@@ -37,14 +37,13 @@ The executable is created at `build\ABMSystemExplorer.exe`.
 
 ## Notes and limitations
 
-This is the first working foundation. Some hardware properties are not exposed consistently by every PC or driver. Registry-backed firmware and motherboard strings may be blank or generic. The current report export is plain text. HTML/JSON export will be added in a later iteration. WMI properties depend on the Windows provider and device firmware; missing properties are omitted.
+This is an actively developing foundation. Some hardware properties are not exposed consistently by every PC or driver. Registry-backed firmware and motherboard strings may be blank or generic. The current report export is plain text. HTML/JSON export will be added in a later iteration. WMI properties depend on the Windows provider and device firmware; missing properties are omitted.
 
 The current build is a read-only inventory tool. It does not change system settings, install drivers, or write to firmware.
 
 ## Planned modules
 
 - WMI inventory for RAM DIMMs, motherboard, BIOS, PnP devices, GPUs, disks and network adapters
-- GPU details through DXGI / vendor interfaces
 - GPU details through DXGI / vendor interfaces
 - Physical disks, partitions, SMART health and temperatures where supported
 - Network adapters, IP configuration and link status
