@@ -1,6 +1,9 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <intrin.h>
+#ifndef XSTATE_MASK_AVX
+#define XSTATE_MASK_AVX 0x4
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <wchar.h>
@@ -57,8 +60,8 @@ void collect_cpu_info(CpuAddRow add_row) {
         BOOL avx_hw = (ecx & (1u << 28)) != 0;
         BOOL avx_os = FALSE;
         if (osxsave && avx_hw) {
-            unsigned __int64 xcr0 = _xgetbv(0);
-            avx_os = (xcr0 & 0x6) == 0x6;
+            DWORD64 enabled_xstate = GetEnabledXStateFeatures();
+            avx_os = (enabled_xstate & XSTATE_MASK_AVX) != 0;
         }
         emit(add_row, L"AVX", avx_hw && avx_os ? L"Available (CPU + OS)" : avx_hw ? L"CPU supports; OS state unavailable" : L"Not supported");
 
