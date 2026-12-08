@@ -19,7 +19,9 @@ A native Windows 11 system-inventory utility written in C using the Win32 API.
 - System uptime
 - Primary display adapter and active display mode
 - Fixed-drive capacity and free space
-- WMI inventory for physical RAM modules, motherboard, BIOS, video controllers, physical disks and network adapters\n- Plug-and-play device inventory\n- Refresh and text-report export
+- WMI inventory for physical RAM modules, motherboard, BIOS, video controllers, physical disks and network adapters
+- Plug-and-play device inventory
+- Refresh and text-report export
 
 ## Build
 
@@ -45,7 +47,6 @@ The current build is a read-only inventory tool. It does not change system setti
 
 ## Planned modules
 
-- WMI inventory for RAM DIMMs, motherboard, BIOS, PnP devices, GPUs, disks and network adapters
 - GPU temperature, clock and utilization telemetry through vendor-specific interfaces (planned)
 - Physical disks, partitions, SMART health and temperatures where supported
 - Network adapters, IP configuration and link status
