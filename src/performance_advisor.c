@@ -28,6 +28,7 @@ void advisor_sample(void) {
             ULONGLONG total=k+u;
             if(total>0 && total>=i) {
                 last_cpu=100.0*(double)(total-i)/(double)total;
+                sample_processes(total);
                 cpu_samples[sample_pos]=last_cpu;
                 sample_pos=(sample_pos+1)%SAMPLE_COUNT;
                 if(sample_count<SAMPLE_COUNT) sample_count++;
@@ -52,6 +53,115 @@ static double cpu_peak(void) {
 }
 static void emit(AdvisorAddRow add,const wchar_t *k,const wchar_t *v){ if(add)add(k,v); }
 
+
+#define PROCESS_LIMIT 512
+typedef struct {
+    DWORD pid;
+    FILETIME created, kernel, user;
+    double cpu_percent;
+    SIZE_T working_set;
+    wchar_t name[MAX_PATH];
+    BOOL seen;
+} ProcessSample;
+static ProcessSample process_state[PROCESS_LIMIT];
+static ProcessSample process_current[PROCESS_LIMIT];
+static unsigned int process_current_count;
+static double top_process_cpu;
+static DWORD top_process_pid;
+static DWORD top_process_streak;
+
+static ULONGLONG process_time(FILETIME k, FILETIME u) {
+    return ft_value(k) + ft_value(u);
+}
+static void process_basename(wchar_t *path) {
+    wchar_t *p=wcsrchr(path,L'\\');
+    if(p && p[1]) memmove(path,p+1,(wcslen(p+1)+1)*sizeof(wchar_t));
+}
+static void sample_processes(ULONGLONG system_delta) {
+    DWORD pids[PROCESS_LIMIT]; DWORD bytes=0;
+    process_current_count=0;
+    for(unsigned int i=0;i<PROCESS_LIMIT;i++) process_state[i].seen=FALSE;
+    if(!EnumProcesses(pids,sizeof(pids),&bytes) || system_delta==0) return;
+    DWORD count=bytes/sizeof(DWORD);
+    if(count>PROCESS_LIMIT) count=PROCESS_LIMIT;
+    for(DWORD i=0;i<count;i++) {
+        DWORD pid=pids[i]; if(!pid) continue;
+        HANDLE h=OpenProcess(PROCESS_QUERY_INFORMATION|PROCESS_VM_READ,FALSE,pid);
+        if(!h) continue;
+        FILETIME created,exited,kernel,user;
+        PROCESS_MEMORY_COUNTERS_EX pmc; ZeroMemory(&pmc,sizeof(pmc)); pmc.cb=sizeof(pmc);
+        if(!GetProcessTimes(h,&created,&exited,&kernel,&user) ||
+           !GetProcessMemoryInfo(h,(PROCESS_MEMORY_COUNTERS*)&pmc,sizeof(pmc))) { CloseHandle(h); continue; }
+        ProcessSample *state=NULL;
+        for(unsigned int j=0;j<PROCESS_LIMIT;j++) {
+            if(process_state[j].pid==pid) { state=&process_state[j]; break; }
+        }
+        if(!state) {
+            for(unsigned int j=0;j<PROCESS_LIMIT;j++) if(process_state[j].pid==0) { state=&process_state[j]; break; }
+        }
+        if(!state) { CloseHandle(h); continue; }
+        ULONGLONG delta=0;
+        if(state->pid==pid && CompareFileTime(&state->created,&created)==0) {
+            ULONGLONG old=process_time(state->kernel,state->user);
+            ULONGLONG now=process_time(kernel,user);
+            if(now>=old) delta=now-old;
+        } else {
+            ZeroMemory(state,sizeof(*state));
+            state->pid=pid;
+            state->created=created;
+        }
+        state->kernel=kernel; state->user=user; state->seen=TRUE;
+        state->working_set=pmc.WorkingSetSize;
+        state->cpu_percent=100.0*(double)delta/(double)system_delta;
+        wchar_t path[MAX_PATH]=L"";
+        DWORD path_len=MAX_PATH;
+        if(QueryFullProcessImageNameW(h,0,path,&path_len)) process_basename(path);
+        else swprintf_s(path,MAX_PATH,L"PID %lu",pid);
+        wcsncpy_s(state->name,MAX_PATH,path,_TRUNCATE);
+        if(process_current_count<PROCESS_LIMIT) process_current[process_current_count++]=*state;
+        CloseHandle(h);
+    }
+    /* Release stale PID slots so short-lived processes do not exhaust the table. */
+    for(unsigned int i=0;i<PROCESS_LIMIT;i++) if(process_state[i].pid && !process_state[i].seen)
+        ZeroMemory(&process_state[i],sizeof(process_state[i]));
+    top_process_cpu=0; top_process_pid=0;
+    for(unsigned int i=0;i<process_current_count;i++) if(process_current[i].cpu_percent>top_process_cpu) {
+        top_process_cpu=process_current[i].cpu_percent; top_process_pid=process_current[i].pid;
+    }
+    if(top_process_cpu>=25.0 && top_process_pid) {
+        if(top_process_pid==top_process_pid) top_process_streak++;
+    } else top_process_streak=0;
+}
+static void emit_process_rankings(AdvisorAddRow add) {
+    BOOL used[PROCESS_LIMIT]={0};
+    wchar_t key[96],value[256];
+    emit(add,L"Process attribution",L"Per-process CPU share and working-set measurements; protected/inaccessible processes may be omitted");
+    for(int rank=0;rank<5;rank++) {
+        int best=-1;
+        for(unsigned int i=0;i<process_current_count;i++)
+            if(!used[i] && (best<0 || process_current[i].cpu_percent>process_current[best].cpu_percent)) best=(int)i;
+        if(best<0) break;
+        used[best]=TRUE;
+        swprintf_s(key,96,L"Top CPU process %d",rank+1);
+        swprintf_s(value,256,L"%s (PID %lu) - %.1f%% of total CPU capacity",
+            process_current[best].name,process_current[best].pid,process_current[best].cpu_percent);
+        emit(add,key,value);
+    }
+    ZeroMemory(used,sizeof(used));
+    for(int rank=0;rank<5;rank++) {
+        int best=-1;
+        for(unsigned int i=0;i<process_current_count;i++)
+            if(!used[i] && (best<0 || process_current[i].working_set>process_current[best].working_set)) best=(int)i;
+        if(best<0) break;
+        used[best]=TRUE;
+        swprintf_s(key,96,L"Top memory process %d",rank+1);
+        swprintf_s(value,256,L"%s (PID %lu) - %.0f MB working set",
+            process_current[best].name,process_current[best].pid,
+            (double)process_current[best].working_set/1048576.0);
+        emit(add,key,value);
+    }
+}
+
 void collect_advisor_report(AdvisorAddRow add) {
     if(!add) return;
     wchar_t b[256];
@@ -61,6 +171,7 @@ void collect_advisor_report(AdvisorAddRow add) {
         swprintf_s(b,256,L"%.1f%% average, %.1f%% peak",cpu_average(),cpu_peak());
         emit(add,L"Measured CPU load",b);
     } else emit(add,L"Measured CPU load",L"Collecting baseline; no valid samples yet");
+    emit_process_rankings(add);
     if(have_memory) {
         swprintf_s(b,256,L"%lu%% used; %.1f GB available of %.1f GB",
             last_memory.dwMemoryLoad,
@@ -78,8 +189,14 @@ void collect_advisor_report(AdvisorAddRow add) {
     } else {
         double avg=cpu_average();
         if(avg>=75.0 && high_cpu_streak>=8) {
-            emit(add,L"Recommendation 1 - CPU",L"Sustained CPU saturation detected. Identify the CPU-heavy workload first; consider CPU Responsive only when plugged in and thermals are healthy.");
-            emit(add,L"CPU recommendation confidence",L"Moderate: system-wide load is measured; the responsible process is not yet attributed");
+            if(top_process_streak>=8 && top_process_cpu>=25.0) {
+                wchar_t detail[256]; swprintf_s(detail,256,L"Process PID %lu currently consumes %.1f%% of total CPU capacity. Check whether its workload is expected before changing system-wide policy.",top_process_pid,top_process_cpu);
+                emit(add,L"Recommendation 1 - CPU",detail);
+                emit(add,L"CPU recommendation confidence",L"High for current top-process attribution; investigate workload context before taking action");
+            } else {
+                emit(add,L"Recommendation 1 - CPU",L"Sustained CPU saturation detected, but no single process is consistently dominant. Check parallel workloads, drivers and system activity.");
+                emit(add,L"CPU recommendation confidence",L"Moderate: total CPU pressure measured; process attribution is distributed or transient");
+            }
         } else if(avg>=55.0) {
             emit(add,L"Recommendation 1 - CPU",L"CPU load is elevated but not consistently saturated. Profile the active application before changing processor policy.");
         } else {
