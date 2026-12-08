@@ -1,0 +1,25 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+where cl >nul 2>nul
+if errorlevel 1 (
+  echo ERROR: cl.exe was not found.
+  echo Run this script from "x64 Native Tools Command Prompt for VS 2022/2026".
+  exit /b 1
+)
+
+if not exist build mkdir build
+cl /nologo /std:c11 /W4 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /D_CRT_SECURE_NO_WARNINGS ^
+  /O2 /utf-8 /Fe:build\ABMSystemExplorer.exe src\main.c ^
+  /link /SUBSYSTEM:WINDOWS comctl32.lib comdlg32.lib advapi32.lib user32.lib gdi32.lib
+
+if errorlevel 1 (
+  echo.
+  echo Build failed.
+  exit /b 1
+)
+
+echo.
+echo Build successful: build\ABMSystemExplorer.exe
+endlocal
