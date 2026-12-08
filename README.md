@@ -21,7 +21,10 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - Mounted-volume labels, filesystems, volume serials, capacity, free and available space\n- Physical-drive bus type, product/vendor identifiers, firmware revision and reported capacity\n- Volume-to-physical-disk mapping where Windows exposes volume extents\n- Fixed-drive capacity and free space
 - WMI inventory for physical RAM modules, motherboard, BIOS, video controllers, physical disks and network adapters
 - Plug-and-play device inventory
-- Safe Windows power-plan tuning: High performance, Balanced and Power saver\n- Previous power plan can be restored during the application session\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
+- Safe Windows power-plan tuning: High performance, Balanced and Power saver\n- Previous power plan can be restored during the application session
+- Advanced CPU policy controls: energy-performance preference (EPP), processor boost mode and CPU core-parking thresholds
+- CPU Responsive, CPU Balanced and Max Sustained CPU presets, with original AC-policy values restorable during the application session
+- Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
 ## Build
 
@@ -41,7 +44,7 @@ The executable is created at `build\ABMSystemExplorer.exe`.
 
 ## Notes and limitations
 
-This is an actively developing foundation. Some hardware properties are not exposed consistently by every PC or driver. Registry-backed firmware and motherboard strings may be blank or generic. The current report export is plain text. HTML/JSON export will be added in a later iteration. WMI properties depend on the Windows provider and device firmware; missing properties are omitted.
+This is an actively developing foundation. Some hardware properties are not exposed consistently by every PC or driver. Registry-backed firmware and motherboard strings may be blank or generic. The current report export is plain text. HTML/JSON export will be added in a later iteration. Advanced CPU tuning uses documented Windows processor power-policy settings; availability and behaviour vary by CPU, firmware, Windows build and active power plan. Unsupported settings are reported rather than force-written. WMI properties depend on the Windows provider and device firmware; missing properties are omitted.
 
 Hardware inventory remains read-only. The optional Performance tuning page can switch the active Windows power plan after confirmation. High performance can increase power consumption, heat and fan noise; it does not overclock hardware. No registry, voltage, clock or firmware settings are modified.
 
