@@ -25,9 +25,9 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - Advanced CPU policy controls: energy-performance preference (EPP), processor boost mode and CPU core-parking thresholds
 - CPU Responsive, CPU Balanced and Max Sustained CPU presets, with original AC-policy values restorable during the application session
 - Hardware-aware Optimization Advisor with rolling 30-second CPU sampling, measured physical-memory pressure, commit-charge monitoring and volume free-space checks
-- Process-level attribution: top five CPU-consuming and memory-consuming processes, sampled process CPU share, PID and working-set size
+- Process-level attribution: top five CPU-consuming and memory-consuming processes, plus top five process I/O transfer rates (read/write MB/s), PID and working-set size\n- Physical-disk telemetry through Windows PDH counters: active time, average transfer latency, queue length and read/write throughput; storage contention is flagged only when multiple indicators agree
 - CPU saturation recommendations identify a consistently dominant process where measurable, otherwise flag distributed or transient load; inaccessible protected processes may be omitted
-- Bottleneck-aware recommendations distinguish measured evidence from unmeasured GPU, storage-I/O and thermal areas; no blanket Windows-service disabling
+- Bottleneck-aware recommendations distinguish measured evidence from unmeasured GPU and thermal areas; no blanket Windows-service disabling
 - Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
 - Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
