@@ -162,7 +162,7 @@ static void paint_content(HWND hwnd) {
             (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
             (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
             (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display") || wcsstr(g_rows[i].key,L"Video controller"))) ||
-            (g_page == ID_STORAGE && wcsstr(g_rows[i].key,L"Drive")) ||
+            (g_page == ID_STORAGE && (wcsstr(g_rows[i].key,L"Drive") || wcsstr(g_rows[i].key,L"Physical disk") || wcsstr(g_rows[i].key,L"Physical drive") || wcsstr(g_rows[i].key,L"Volume") || wcsstr(g_rows[i].key,L"Storage"))) ||
             (g_page == ID_OS && (wcsstr(g_rows[i].key,L"Windows") || wcsstr(g_rows[i].key,L"OS") || wcsstr(g_rows[i].key,L"System uptime")));
         if (!include) continue;
         RECT card = {24,y,rc.right-24,y+48}; HBRUSH p = CreateSolidBrush(C_PANEL);
@@ -270,7 +270,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_MEMORY && (wcsstr(key,L"memory") || wcsstr(key,L"Memory"))) ||
                     (g_page == ID_DISPLAY && (wcsstr(key,L"Graphics") || wcsstr(key,L"display") ||
                         wcsstr(key,L"Display") || wcsstr(key,L"Video controller") || wcsstr(key,L"DXGI adapter"))) ||
-                    (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk"))) ||
+                    (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk") || wcsstr(key,L"Physical drive") || wcsstr(key,L"Volume") || wcsstr(key,L"Storage"))) ||
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
                     (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
