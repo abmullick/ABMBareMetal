@@ -46,6 +46,7 @@ static void collect_physical_disks(StorageAddRow add_row) {
         query.PropertyId = StorageDeviceProperty;
         query.QueryType = PropertyStandardQuery;
         BYTE descriptor_buffer[2048];
+        ZeroMemory(descriptor_buffer, sizeof(descriptor_buffer));
         DWORD returned = 0;
         if (DeviceIoControl(disk, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query),
                             descriptor_buffer, sizeof(descriptor_buffer), &returned, NULL) &&
