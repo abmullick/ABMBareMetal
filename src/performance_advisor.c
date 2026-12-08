@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <psapi.h>
+#include <pdh.h>
 #include <wchar.h>
 #include <stdio.h>
 #include "performance_advisor.h"
@@ -14,6 +15,13 @@ static DWORD high_cpu_streak, high_memory_streak;
 static MEMORYSTATUSEX last_memory;
 static BOOL have_memory;
 static double last_cpu;
+static ULONGLONG last_io_sample_ms;
+static PDH_HQUERY disk_query;
+static PDH_HCOUNTER disk_active_counter, disk_latency_counter, disk_queue_counter;
+static PDH_HCOUNTER disk_read_counter, disk_write_counter;
+static BOOL disk_counters_ready;
+static double disk_active_pct, disk_latency_ms, disk_queue, disk_read_bps, disk_write_bps;
+static BOOL have_disk_sample;
 static void sample_processes(ULONGLONG system_delta);
 
 static ULONGLONG ft_value(FILETIME f) {
@@ -38,6 +46,7 @@ void advisor_sample(void) {
         }
         prev_idle=idle; prev_kernel=kernel; prev_user=user; have_cpu_baseline=TRUE;
     }
+    sample_disk_counters();
     ZeroMemory(&last_memory,sizeof(last_memory)); last_memory.dwLength=sizeof(last_memory);
     have_memory=GlobalMemoryStatusEx(&last_memory);
     if(have_memory && last_memory.dwMemoryLoad>=85) high_memory_streak++;
@@ -61,6 +70,8 @@ typedef struct {
     FILETIME created, kernel, user;
     double cpu_percent;
     SIZE_T working_set;
+    ULONGLONG read_bytes, write_bytes;
+    double io_read_bps, io_write_bps;
     wchar_t name[MAX_PATH];
     BOOL seen;
 } ProcessSample;
@@ -71,6 +82,29 @@ static double top_process_cpu;
 static DWORD top_process_pid;
 static DWORD top_process_streak;
 static DWORD previous_top_process_pid;
+static double init_disk_counters(void) {
+    if(disk_counters_ready) return 1.0;
+    if(PdhOpenQueryW(NULL,0,&disk_query)!=ERROR_SUCCESS) return 0.0;
+    if(PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\% Disk Time",0,&disk_active_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Avg. Disk sec/Transfer",0,&disk_latency_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Current Disk Queue Length",0,&disk_queue_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Disk Read Bytes/sec",0,&disk_read_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Disk Write Bytes/sec",0,&disk_write_counter)!=ERROR_SUCCESS) {
+        PdhCloseQuery(disk_query); disk_query=NULL; return 0.0;
+    }
+    disk_counters_ready=TRUE; PdhCollectQueryData(disk_query); return 1.0;
+}
+static void sample_disk_counters(void) {
+    if(!init_disk_counters()) { have_disk_sample=FALSE; return; }
+    if(PdhCollectQueryData(disk_query)!=ERROR_SUCCESS) { have_disk_sample=FALSE; return; }
+    PDH_FMT_COUNTERVALUE v;
+    if(PdhGetFormattedCounterValue(disk_active_counter,PDH_FMT_DOUBLE,NULL,&v)==ERROR_SUCCESS) disk_active_pct=v.doubleValue;
+    if(PdhGetFormattedCounterValue(disk_latency_counter,PDH_FMT_DOUBLE,NULL,&v)==ERROR_SUCCESS) disk_latency_ms=v.doubleValue*1000.0;
+    if(PdhGetFormattedCounterValue(disk_queue_counter,PDH_FMT_DOUBLE,NULL,&v)==ERROR_SUCCESS) disk_queue=v.doubleValue;
+    if(PdhGetFormattedCounterValue(disk_read_counter,PDH_FMT_DOUBLE,NULL,&v)==ERROR_SUCCESS) disk_read_bps=v.doubleValue;
+    if(PdhGetFormattedCounterValue(disk_write_counter,PDH_FMT_DOUBLE,NULL,&v)==ERROR_SUCCESS) disk_write_bps=v.doubleValue;
+    have_disk_sample=TRUE;
+}
 
 static ULONGLONG process_time(FILETIME k, FILETIME u) {
     return ft_value(k) + ft_value(u);
@@ -82,6 +116,9 @@ static void process_basename(wchar_t *path) {
 static void sample_processes(ULONGLONG system_delta) {
     DWORD pids[PROCESS_LIMIT]; DWORD bytes=0;
     process_current_count=0;
+    ULONGLONG now_ms=GetTickCount64();
+    double elapsed=last_io_sample_ms && now_ms>last_io_sample_ms ? (double)(now_ms-last_io_sample_ms)/1000.0 : 0.0;
+    last_io_sample_ms=now_ms;
     for(unsigned int i=0;i<PROCESS_LIMIT;i++) process_state[i].seen=FALSE;
     if(!EnumProcesses(pids,sizeof(pids),&bytes) || system_delta==0) return;
     DWORD count=bytes/sizeof(DWORD);
@@ -92,8 +129,10 @@ static void sample_processes(ULONGLONG system_delta) {
         if(!h) continue;
         FILETIME created,exited,kernel,user;
         PROCESS_MEMORY_COUNTERS_EX pmc; ZeroMemory(&pmc,sizeof(pmc)); pmc.cb=sizeof(pmc);
+        IO_COUNTERS io; ZeroMemory(&io,sizeof(io));
         if(!GetProcessTimes(h,&created,&exited,&kernel,&user) ||
-           !GetProcessMemoryInfo(h,(PROCESS_MEMORY_COUNTERS*)&pmc,sizeof(pmc))) { CloseHandle(h); continue; }
+           !GetProcessMemoryInfo(h,(PROCESS_MEMORY_COUNTERS*)&pmc,sizeof(pmc)) ||
+           !GetProcessIoCounters(h,&io)) { CloseHandle(h); continue; }
         ProcessSample *state=NULL;
         for(unsigned int j=0;j<PROCESS_LIMIT;j++) {
             if(process_state[j].pid==pid) { state=&process_state[j]; break; }
@@ -114,6 +153,11 @@ static void sample_processes(ULONGLONG system_delta) {
         }
         state->kernel=kernel; state->user=user; state->seen=TRUE;
         state->working_set=pmc.WorkingSetSize;
+        if(elapsed>0.0 && state->pid==pid) {
+            if(io.ReadTransferCount>=state->read_bytes) state->io_read_bps=(double)(io.ReadTransferCount-state->read_bytes)/elapsed;
+            if(io.WriteTransferCount>=state->write_bytes) state->io_write_bps=(double)(io.WriteTransferCount-state->write_bytes)/elapsed;
+        } else { state->io_read_bps=0; state->io_write_bps=0; }
+        state->read_bytes=io.ReadTransferCount; state->write_bytes=io.WriteTransferCount;
         state->cpu_percent=100.0*(double)delta/(double)system_delta;
         wchar_t path[MAX_PATH]=L"";
         DWORD path_len=MAX_PATH;
@@ -155,6 +199,18 @@ static void emit_process_rankings(AdvisorAddRow add) {
     for(int rank=0;rank<5;rank++) {
         int best=-1;
         for(unsigned int i=0;i<process_current_count;i++)
+            if(!used[i] && (best<0 || process_current[i].io_read_bps+process_current[i].io_write_bps > process_current[best].io_read_bps+process_current[best].io_write_bps)) best=(int)i;
+        if(best<0) break;
+        used[best]=TRUE;
+        swprintf_s(key,96,L"Top process I/O %d",rank+1);
+        swprintf_s(value,256,L"%s (PID %lu) - read %.1f / write %.1f MB/s",process_current[best].name,process_current[best].pid,
+            process_current[best].io_read_bps/1048576.0,process_current[best].io_write_bps/1048576.0);
+        emit(add,key,value);
+    }
+    ZeroMemory(used,sizeof(used));
+    for(int rank=0;rank<5;rank++) {
+        int best=-1;
+        for(unsigned int i=0;i<process_current_count;i++)
             if(!used[i] && (best<0 || process_current[i].working_set>process_current[best].working_set)) best=(int)i;
         if(best<0) break;
         used[best]=TRUE;
@@ -176,6 +232,10 @@ void collect_advisor_report(AdvisorAddRow add) {
         emit(add,L"Measured CPU load",b);
     } else emit(add,L"Measured CPU load",L"Collecting baseline; no valid samples yet");
     emit_process_rankings(add);
+    if(have_disk_sample) {
+        swprintf_s(b,256,L"%.1f%% active; %.2f ms average transfer; %.2f queue; read %.1f / write %.1f MB/s",disk_active_pct,disk_latency_ms,disk_queue,disk_read_bps/1048576.0,disk_write_bps/1048576.0);
+        emit(add,L"Measured physical disk activity",b);
+    } else emit(add,L"Measured physical disk activity",L"PDH physical-disk counters unavailable on this Windows configuration");
     if(have_memory) {
         swprintf_s(b,256,L"%lu%% used; %.1f GB available of %.1f GB",
             last_memory.dwMemoryLoad,
@@ -239,7 +299,16 @@ void collect_advisor_report(AdvisorAddRow add) {
     else emit(add,L"Recommendation 4 - Storage",L"No fixed volume is below the 15%% free-space warning threshold.");
 
     emit(add,L"GPU bottleneck assessment",L"Not assessed: per-engine GPU utilisation and dedicated-memory pressure telemetry are required before recommending GPU changes.");
-    emit(add,L"Storage I/O bottleneck assessment",L"Not assessed: disk active time, queue depth and latency counters are not yet collected.");
+    if(have_disk_sample && sample_count>=15) {
+        if(disk_active_pct>=85.0 && disk_latency_ms>=20.0 && disk_queue>=1.0) {
+            emit(add,L"Storage I/O bottleneck assessment",L"Possible sustained storage contention: high active time, transfer latency and queue are occurring together. Confirm during the workload that feels slow.");
+            emit(add,L"Recommendation 5 - Storage I/O",L"Inspect the top process I/O list and correlate its activity with the slow application. Check drive health, background updates and workload pattern before changing storage settings.");
+            emit(add,L"Storage I/O confidence",L"Moderate: multiple physical-disk counters indicate contention; thresholds are heuristics and depend on drive type and workload.");
+        } else {
+            emit(add,L"Storage I/O bottleneck assessment",L"No strong combined evidence of physical-disk contention in the latest sample. High throughput alone is not a bottleneck.");
+            emit(add,L"Recommendation 5 - Storage I/O",L"No storage I/O change recommended from current measurements.");
+        }
+    } else emit(add,L"Storage I/O bottleneck assessment",L"Collecting physical-disk telemetry; PDH counters may be unavailable on some Windows configurations.");
     emit(add,L"Windows services policy",L"No services are disabled or recommended for blanket disabling. Recommendations are workload- and measurement-driven.");
     emit(add,L"Thermal / throttling assessment",L"Not assessed: reliable CPU package temperature and throttling telemetry is hardware/driver dependent.");
     emit(add,L"Advisor safety",L"Recommendations only; no automatic changes. Apply tuning only after reviewing evidence and impact.");
