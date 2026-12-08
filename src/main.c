@@ -307,7 +307,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
                     (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
-                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) || (g_page == ID_ADVISOR && (wcsstr(key,L"Advisor") || wcsstr(key,L"Measured") || wcsstr(key,L"Recommendation") || wcsstr(key,L"Memory pressure") || wcsstr(key,L"System commit") || wcsstr(key,L"Commit limit") || wcsstr(key,L"Storage capacity") || wcsstr(key,L"GPU bottleneck") || wcsstr(key,L"Storage I/O") || wcsstr(key,L"Windows services") || wcsstr(key,L"Thermal"))) ||
+                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) || (g_page == ID_ADVISOR && (wcsstr(key,L"Advisor") || wcsstr(key,L"Measured") || wcsstr(key,L"Recommendation") || wcsstr(key,L"Memory pressure") || wcsstr(key,L"System commit") || wcsstr(key,L"Commit limit") || wcsstr(key,L"Storage capacity") || wcsstr(key,L"GPU bottleneck") || wcsstr(key,L"Storage I/O") || wcsstr(key,L"Windows services") || wcsstr(key,L"Thermal") || wcsstr(key,L"Process") || wcsstr(key,L"Top CPU") || wcsstr(key,L"Top memory") || wcsstr(key,L"CPU recommendation"))) ||
                     (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
                 if(!include) continue;
                 if(item_index++ < g_scroll_offset) continue;
