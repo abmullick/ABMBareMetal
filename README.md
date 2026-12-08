@@ -24,6 +24,9 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - Safe Windows power-plan tuning: High performance, Balanced and Power saver\n- Previous power plan can be restored during the application session
 - Advanced CPU policy controls: energy-performance preference (EPP), processor boost mode and CPU core-parking thresholds
 - CPU Responsive, CPU Balanced and Max Sustained CPU presets, with original AC-policy values restorable during the application session
+- Hardware-aware Optimization Advisor with rolling 30-second CPU sampling, measured physical-memory pressure, commit-charge monitoring and volume free-space checks
+- Bottleneck-aware recommendations distinguish measured evidence from unmeasured GPU, storage-I/O and thermal areas; no blanket Windows-service disabling
+- Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
 - Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
 ## Build
