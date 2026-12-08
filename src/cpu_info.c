@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <wchar.h>
+#include <string.h>
 #include "cpu_info.h"
 
 static unsigned long long g_prev_idle, g_prev_kernel, g_prev_user;
