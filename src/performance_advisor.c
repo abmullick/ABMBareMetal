@@ -5,6 +5,7 @@
 #include <wchar.h>
 #include <stdio.h>
 #include "performance_advisor.h"
+#include "gpu_telemetry.h"
 
 #define SAMPLE_COUNT 30
 static double cpu_samples[SAMPLE_COUNT];
@@ -48,6 +49,7 @@ void advisor_sample(void) {
         prev_idle=idle; prev_kernel=kernel; prev_user=user; have_cpu_baseline=TRUE;
     }
     sample_disk_counters();
+    gpu_telemetry_sample();
     ZeroMemory(&last_memory,sizeof(last_memory)); last_memory.dwLength=sizeof(last_memory);
     have_memory=GlobalMemoryStatusEx(&last_memory);
     if(have_memory && last_memory.dwMemoryLoad>=85) high_memory_streak++;
@@ -300,7 +302,15 @@ void collect_advisor_report(AdvisorAddRow add) {
     if(low_space) emit(add,L"Recommendation 4 - Storage",L"Free space on the flagged volume or expand capacity. Low free space is a capacity warning, not proof of an I/O bottleneck.");
     else emit(add,L"Recommendation 4 - Storage",L"No fixed volume is below the 15%% free-space warning threshold.");
 
-    emit(add,L"GPU bottleneck assessment",L"Not assessed: per-engine GPU utilisation and dedicated-memory pressure telemetry are required before recommending GPU changes.");
+    gpu_telemetry_report(add);
+    if(gpu_telemetry_memory_pressure()) {
+        emit(add,L"GPU bottleneck assessment",L"Video-memory budget pressure detected on at least one adapter. This is memory pressure, not proof of GPU compute saturation.");
+        emit(add,L"Recommendation 6 - GPU",L"Check the workload's texture, model and display-memory requirements; close unused GPU-heavy applications or lower application quality settings only if the workload is affected.");
+        emit(add,L"GPU recommendation confidence",L"Moderate: DXGI reports usage near the current adapter memory budget; budget is dynamic and not the same as physical VRAM capacity.");
+    } else {
+        emit(add,L"GPU bottleneck assessment",L"GPU engine activity and DXGI memory budgets are sampled separately. No strong video-memory budget pressure is currently detected.");
+        emit(add,L"Recommendation 6 - GPU",L"No GPU memory change recommended from current measurements.");
+    }
     if(have_disk_sample && sample_count>=15) {
         if(disk_active_pct>=85.0 && disk_latency_ms>=20.0 && disk_queue>=1.0) {
             emit(add,L"Storage I/O bottleneck assessment",L"Possible sustained storage contention: high active time, transfer latency and queue are occurring together. Confirm during the workload that feels slow.");
