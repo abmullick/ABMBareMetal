@@ -267,7 +267,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         wcsstr(key,L"SHA") || wcsstr(key,L"Hardware virtualization") || wcsstr(key,L"NUMA"))) ||
                     (g_page == ID_MEMORY && (wcsstr(key,L"memory") || wcsstr(key,L"Memory"))) ||
                     (g_page == ID_DISPLAY && (wcsstr(key,L"Graphics") || wcsstr(key,L"display") ||
-                        wcsstr(key,L"Display") || wcsstr(key,L"Video controller"))) ||
+                        wcsstr(key,L"Display") || wcsstr(key,L"Video controller") || wcsstr(key,L"DXGI adapter"))) ||
                     (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk"))) ||
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
