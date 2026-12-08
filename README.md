@@ -11,6 +11,8 @@ A native Windows 11 system-inventory utility written in C using the Win32 API.
 - Physical core/package/NUMA topology and L1/L2/L3 cache descriptors where Windows reports them
 - CPU feature flags including SSE2, SSE4.2, AES-NI, AVX/AVX2, BMI and SHA extensions
 - Live total CPU utilization sampled once per second
+- DXGI enumeration of graphics adapters and desktop outputs
+- GPU vendor/device IDs, adapter type and dedicated/shared memory
 - Windows edition, release and build (registry-backed)
 - Manufacturer, system model, motherboard and BIOS strings (registry-backed)
 - Physical and virtual memory totals and availability
@@ -44,7 +46,7 @@ The current build is a read-only inventory tool. It does not change system setti
 ## Planned modules
 
 - WMI inventory for RAM DIMMs, motherboard, BIOS, PnP devices, GPUs, disks and network adapters
-- GPU details through DXGI / vendor interfaces
+- GPU temperature, clock and utilization telemetry through vendor-specific interfaces (planned)
 - Physical disks, partitions, SMART health and temperatures where supported
 - Network adapters, IP configuration and link status
 - USB, audio, Bluetooth and peripheral enumeration
