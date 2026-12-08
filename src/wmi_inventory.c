@@ -156,7 +156,10 @@ void collect_wmi_inventory(WmiAddRow add_row) {
         {L"MediaType", L"Media type"},
         {L"Size", L"Capacity (bytes)"},
         {L"SerialNumber", L"Serial number"},
-        {L"FirmwareRevision", L"Firmware"}
+        {L"FirmwareRevision", L"Firmware"},
+        {L"Status", L"Windows-reported status"},
+        {L"Availability", L"Availability code"},
+        {L"ConfigManagerErrorCode", L"Device Manager error code"}
     };
     static const WmiField net_fields[] = {
         {L"Name", L"Name"},
