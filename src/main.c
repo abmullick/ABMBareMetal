@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <wchar.h>
+#include "wmi_inventory.h"
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "comdlg32.lib")
@@ -20,6 +21,9 @@
 #define ID_DISPLAY 1104
 #define ID_STORAGE 1105
 #define ID_OS 1106
+#define ID_BOARD 1107
+#define ID_NETWORK 1108
+#define ID_DEVICES 1109
 
 static HINSTANCE g_instance;
 static HWND g_window, g_content, g_status;
@@ -32,15 +36,15 @@ static COLORREF C_TEXT = RGB(232, 238, 247);
 static COLORREF C_MUTED = RGB(145, 159, 180);
 static COLORREF C_ACCENT = RGB(74, 153, 255);
 
-typedef struct { wchar_t key[96]; wchar_t value[256]; } InfoRow;
-static InfoRow g_rows[64];
+typedef struct { wchar_t key[128]; wchar_t value[512]; } InfoRow;
+static InfoRow g_rows[512];
 static int g_row_count;
 static int g_page = ID_OVERVIEW;
 
 static void add_row(const wchar_t *key, const wchar_t *value) {
-    if (g_row_count >= 64) return;
-    wcsncpy_s(g_rows[g_row_count].key, 96, key, _TRUNCATE);
-    wcsncpy_s(g_rows[g_row_count].value, 256, value && *value ? value : L"Not available", _TRUNCATE);
+    if (g_row_count >= 512) return;
+    wcsncpy_s(g_rows[g_row_count].key, 128, key, _TRUNCATE);
+    wcsncpy_s(g_rows[g_row_count].value, 512, value && *value ? value : L"Not available", _TRUNCATE);
     g_row_count++;
 }
 static void add_num(const wchar_t *key, unsigned long long n, const wchar_t *suffix) {
@@ -102,6 +106,8 @@ static void collect_system(void) {
         add_row(L"Active display mode", res);
     }
 
+    collect_wmi_inventory(add_row);
+
     DWORD drives = GetLogicalDrives();
     for (int i=0; i<26; ++i) if (drives & (1u<<i)) {
         wchar_t root[4] = { (wchar_t)(L'A'+i), L':', L'\\', 0 };
@@ -137,7 +143,7 @@ static void paint_content(HWND hwnd) {
         int include = g_page == ID_OVERVIEW ||
             (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
             (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
-            (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display"))) ||
+            (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display") || wcsstr(g_rows[i].key,L"Video controller"))) ||
             (g_page == ID_STORAGE && wcsstr(g_rows[i].key,L"Drive")) ||
             (g_page == ID_OS && (wcsstr(g_rows[i].key,L"Windows") || wcsstr(g_rows[i].key,L"OS") || wcsstr(g_rows[i].key,L"System uptime")));
         if (!include) continue;
@@ -166,8 +172,11 @@ static void create_ui(HWND hwnd) {
     add_button(hwnd,L"Display & graphics",ID_DISPLAY,238);
     add_button(hwnd,L"Storage",ID_STORAGE,284);
     add_button(hwnd,L"Operating system",ID_OS,330);
-    add_button(hwnd,L"Refresh",ID_REFRESH,410);
-    add_button(hwnd,L"Export HTML report",ID_EXPORT,456);
+    add_button(hwnd,L"Motherboard & BIOS",ID_BOARD,376);
+    add_button(hwnd,L"Network adapters",ID_NETWORK,422);
+    add_button(hwnd,L"Connected devices",ID_DEVICES,468);
+    add_button(hwnd,L"Refresh",ID_REFRESH,540);
+    add_button(hwnd,L"Export system report",ID_EXPORT,586);
     g_content = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|SS_OWNERDRAW,220,0,r.right-220,r.bottom,hwnd,NULL,g_instance,NULL);
     g_status = CreateWindowW(L"STATIC",L"Ready  |  Some advanced sensor data requires vendor support or elevated access.",WS_CHILD|WS_VISIBLE,16,r.bottom-28,850,20,hwnd,NULL,g_instance,NULL);
 }
@@ -197,7 +206,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             HBRUSH bg=CreateSolidBrush(C_BG); FillRect(d->hDC,&d->rcItem,bg); DeleteObject(bg);
             const wchar_t *heading = g_page == ID_OVERVIEW ? L"System overview" :
                 g_page == ID_CPU ? L"Processor" : g_page == ID_MEMORY ? L"Memory" :
-                g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" : L"Operating system";
+                g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" : g_page == ID_BOARD ? L"Motherboard & BIOS" : g_page == ID_NETWORK ? L"Network adapters" : g_page == ID_DEVICES ? L"Connected devices" : L"Operating system";
             draw_text(d->hDC,30,24,heading,C_TEXT,g_title_font);
             draw_text(d->hDC,30,58,L"Detected configuration  |  Read-only hardware inventory",C_MUTED,g_small_font);
             int y=104, shown=0;
@@ -206,7 +215,10 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
                     (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
                     (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display"))) ||
-                    (g_page == ID_STORAGE && wcsstr(g_rows[i].key,L"Drive")) ||
+                    (g_page == ID_STORAGE && (wcsstr(g_rows[i].key,L"Drive") || wcsstr(g_rows[i].key,L"Physical disk"))) ||
+                    (g_page == ID_BOARD && (wcsstr(g_rows[i].key,L"Baseboard") || wcsstr(g_rows[i].key,L"BIOS") || wcsstr(g_rows[i].key,L"Motherboard"))) ||
+                    (g_page == ID_NETWORK && wcsstr(g_rows[i].key,L"Network adapter")) ||
+                    (g_page == ID_DEVICES && wcsstr(g_rows[i].key,L"PnP device")) ||
                     (g_page == ID_OS && (wcsstr(g_rows[i].key,L"Windows") || wcsstr(g_rows[i].key,L"OS") || wcsstr(g_rows[i].key,L"System uptime")));
                 if(!include) continue;
                 RECT card={24,y,d->rcItem.right-24,y+48}; HBRUSH p=CreateSolidBrush(C_PANEL);
@@ -230,7 +242,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_COMMAND:
         if(LOWORD(wp)==ID_REFRESH) { collect_system(); InvalidateRect(g_content,NULL,TRUE); }
         else if(LOWORD(wp)==ID_EXPORT) export_report();
-        else if(LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) {
+        else if((LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) || (LOWORD(wp)>=ID_BOARD && LOWORD(wp)<=ID_DEVICES)) {
             g_page=(int)LOWORD(wp); InvalidateRect(hwnd,NULL,TRUE);
         }
         return 0;
