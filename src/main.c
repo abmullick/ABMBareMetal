@@ -10,6 +10,7 @@
 #include "wmi_inventory.h"
 #include "cpu_info.h"
 #include "gpu_info.h"
+#include "storage_info.h"
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "comdlg32.lib")
@@ -83,6 +84,7 @@ static void collect_system(void) {
     add_num(L"Logical processors", si.dwNumberOfProcessors, L"");
     collect_cpu_info(add_row);
     collect_gpu_info(add_row);
+    collect_storage_info(add_row);
     add_row(L"CPU utilization", L"Sampling live usage...");
     { double initial_sample; get_cpu_utilization(&initial_sample); }
 
@@ -240,7 +242,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_MEMORY && (wcsstr(key,L"memory") || wcsstr(key,L"Memory"))) ||
                     (g_page == ID_DISPLAY && (wcsstr(key,L"Graphics") || wcsstr(key,L"display") ||
                         wcsstr(key,L"Display") || wcsstr(key,L"Video controller") || wcsstr(key,L"DXGI adapter"))) ||
-                    (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk"))) ||
+                    (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk") || wcsstr(key,L"Physical drive") || wcsstr(key,L"Volume") || wcsstr(key,L"Storage"))) ||
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
                     (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
