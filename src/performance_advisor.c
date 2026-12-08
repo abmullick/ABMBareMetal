@@ -87,7 +87,7 @@ static void sample_processes(ULONGLONG system_delta) {
     if(count>PROCESS_LIMIT) count=PROCESS_LIMIT;
     for(DWORD i=0;i<count;i++) {
         DWORD pid=pids[i]; if(!pid) continue;
-        HANDLE h=OpenProcess(PROCESS_QUERY_INFORMATION|PROCESS_VM_READ,FALSE,pid);
+        HANDLE h=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid);
         if(!h) continue;
         FILETIME created,exited,kernel,user;
         PROCESS_MEMORY_COUNTERS_EX pmc; ZeroMemory(&pmc,sizeof(pmc)); pmc.cb=sizeof(pmc);
