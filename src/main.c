@@ -35,7 +35,8 @@
 #define ID_POWER_RESTORE 1204
 
 static HINSTANCE g_instance;
-static HWND g_window, g_content, g_status;\nstatic HWND g_power_high, g_power_balanced, g_power_saver, g_power_restore;
+static HWND g_window, g_content, g_status;
+static HWND g_power_high, g_power_balanced, g_power_saver, g_power_restore;
 static HFONT g_font, g_title_font, g_small_font;
 static HBRUSH g_bg, g_panel, g_sidebar;
 static COLORREF C_BG = RGB(14, 18, 27);
@@ -90,7 +91,8 @@ static void collect_system(void) {
     add_num(L"Logical processors", si.dwNumberOfProcessors, L"");
     collect_cpu_info(add_row);
     collect_gpu_info(add_row);
-    collect_storage_info(add_row);\n    collect_power_info(add_row);
+    collect_storage_info(add_row);
+    collect_power_info(add_row);
     add_row(L"CPU utilization", L"Sampling live usage...");
     { double initial_sample; get_cpu_utilization(&initial_sample); }
 
@@ -199,10 +201,16 @@ static void create_ui(HWND hwnd) {
     add_button(hwnd,L"Motherboard & BIOS",ID_BOARD,376);
     add_button(hwnd,L"Network adapters",ID_NETWORK,422);
     add_button(hwnd,L"Connected devices",ID_DEVICES,468);
-    add_button(hwnd,L"Refresh",ID_REFRESH,540);
-    add_button(hwnd,L"Export system report",ID_EXPORT,586);
+    add_button(hwnd,L"Performance tuning",ID_PERFORMANCE,514);
+    add_button(hwnd,L"Refresh",ID_REFRESH,560);
+    add_button(hwnd,L"Export system report",ID_EXPORT,606);
     g_content = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|WS_VSCROLL|SS_OWNERDRAW,220,0,r.right-220,r.bottom,hwnd,NULL,g_instance,NULL);
-    g_status = CreateWindowW(L"STATIC",L"Ready  |  Hardware inventory is read-only; tuning actions require your confirmation.",WS_CHILD|WS_VISIBLE,16,r.bottom-28,850,20,hwnd,NULL,g_instance,NULL);\n    g_power_high = CreateWindowW(L"BUTTON",L"High performance",WS_CHILD|BS_PUSHBUTTON,250,112,160,34,hwnd,(HMENU)(INT_PTR)ID_POWER_HIGH,g_instance,NULL);\n    g_power_balanced = CreateWindowW(L"BUTTON",L"Balanced",WS_CHILD|BS_PUSHBUTTON,420,112,130,34,hwnd,(HMENU)(INT_PTR)ID_POWER_BALANCED,g_instance,NULL);\n    g_power_saver = CreateWindowW(L"BUTTON",L"Power saver",WS_CHILD|BS_PUSHBUTTON,560,112,140,34,hwnd,(HMENU)(INT_PTR)ID_POWER_SAVER,g_instance,NULL);\n    g_power_restore = CreateWindowW(L"BUTTON",L"Restore previous",WS_CHILD|BS_PUSHBUTTON,710,112,150,34,hwnd,(HMENU)(INT_PTR)ID_POWER_RESTORE,g_instance,NULL);\n    ShowWindow(g_power_high,SW_HIDE); ShowWindow(g_power_balanced,SW_HIDE); ShowWindow(g_power_saver,SW_HIDE); ShowWindow(g_power_restore,SW_HIDE);
+    g_status = CreateWindowW(L"STATIC",L"Ready  |  Hardware inventory is read-only; tuning actions require your confirmation.",WS_CHILD|WS_VISIBLE,16,r.bottom-28,850,20,hwnd,NULL,g_instance,NULL);
+    g_power_high = CreateWindowW(L"BUTTON",L"High performance",WS_CHILD|BS_PUSHBUTTON,250,112,160,34,hwnd,(HMENU)(INT_PTR)ID_POWER_HIGH,g_instance,NULL);
+    g_power_balanced = CreateWindowW(L"BUTTON",L"Balanced",WS_CHILD|BS_PUSHBUTTON,420,112,130,34,hwnd,(HMENU)(INT_PTR)ID_POWER_BALANCED,g_instance,NULL);
+    g_power_saver = CreateWindowW(L"BUTTON",L"Power saver",WS_CHILD|BS_PUSHBUTTON,560,112,140,34,hwnd,(HMENU)(INT_PTR)ID_POWER_SAVER,g_instance,NULL);
+    g_power_restore = CreateWindowW(L"BUTTON",L"Restore previous",WS_CHILD|BS_PUSHBUTTON,710,112,150,34,hwnd,(HMENU)(INT_PTR)ID_POWER_RESTORE,g_instance,NULL);
+    ShowWindow(g_power_high,SW_HIDE); ShowWindow(g_power_balanced,SW_HIDE); ShowWindow(g_power_saver,SW_HIDE); ShowWindow(g_power_restore,SW_HIDE);
 }
 static void export_report(void) {
     wchar_t path[MAX_PATH] = L"ABM-System-Report.txt";
@@ -251,7 +259,8 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk") || wcsstr(key,L"Physical drive") || wcsstr(key,L"Volume") || wcsstr(key,L"Storage"))) ||
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
-                    (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||\n                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) ||
+                    (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
+                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) ||
                     (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
                 if(include) ++total;
             }
@@ -290,7 +299,8 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 draw_text(d->hDC,260,y+14,g_rows[i].value,C_TEXT,g_font);
                 y+=56;
             }
-            if(!total) draw_text(d->hDC,32,180,L"No information is available in this category yet.",C_MUTED,g_font);\n            if(g_page == ID_PERFORMANCE) draw_text(d->hDC,250,165,L"Choose a Windows power plan. High performance may increase heat, fan noise and power use.",C_MUTED,g_small_font);
+            if(!total) draw_text(d->hDC,32,180,L"No information is available in this category yet.",C_MUTED,g_font);
+            if(g_page == ID_PERFORMANCE) draw_text(d->hDC,250,165,L"Choose a Windows power plan. High performance may increase heat, fan noise and power use.",C_MUTED,g_small_font);
             return TRUE;
         }
         int id=(int)d->CtlID;
@@ -331,9 +341,32 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_COMMAND:
         if(LOWORD(wp)==ID_REFRESH) { g_scroll_offset=0; collect_system(); InvalidateRect(g_content,NULL,TRUE); }
-        else if(LOWORD(wp)==ID_EXPORT) export_report();\n        else if(LOWORD(wp)>=ID_POWER_HIGH && LOWORD(wp)<=ID_POWER_RESTORE) {\n            int action=(int)LOWORD(wp);\n            const wchar_t *action_name = action==ID_POWER_HIGH ? L"High performance" : action==ID_POWER_BALANCED ? L"Balanced" : action==ID_POWER_SAVER ? L"Power saver" : L"Restore previous";\n            wchar_t prompt[512];\n            swprintf_s(prompt,512,L"Apply the %s Windows power plan?\\n\\nThis changes Windows power policy and may affect battery life, heat and fan noise. It does not overclock the CPU or GPU.",action_name);\n            if(MessageBoxW(hwnd,prompt,APP_NAME,MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES) {\n                DWORD result = action==ID_POWER_RESTORE ? restore_power_profile() : apply_power_profile(action==ID_POWER_HIGH?POWER_PROFILE_HIGH:action==ID_POWER_SAVER?POWER_PROFILE_SAVER:POWER_PROFILE_BALANCED);\n                if(result==ERROR_SUCCESS) {\n                    collect_power_info(set_row);\n                    SetWindowTextW(g_status,L"Power plan updated. Monitor temperatures and system stability.");\n                    ShowWindow(g_power_restore,can_restore_power_profile()?SW_SHOW:SW_HIDE);\n                    InvalidateRect(g_content,NULL,TRUE);\n                } else {\n                    wchar_t error_text[256]; swprintf_s(error_text,256,L"Could not change power plan (Windows error %lu).",result);\n                    SetWindowTextW(g_status,error_text);\n                    MessageBoxW(hwnd,error_text,APP_NAME,MB_OK|MB_ICONERROR);\n                }\n            }\n        }
+        else if(LOWORD(wp)==ID_EXPORT) export_report();
+        else if(LOWORD(wp)>=ID_POWER_HIGH && LOWORD(wp)<=ID_POWER_RESTORE) {
+            int action=(int)LOWORD(wp);
+            const wchar_t *action_name = action==ID_POWER_HIGH ? L"High performance" : action==ID_POWER_BALANCED ? L"Balanced" : action==ID_POWER_SAVER ? L"Power saver" : L"Restore previous";
+            wchar_t prompt[512];
+            swprintf_s(prompt,512,L"Apply the %s Windows power plan?\\n\\nThis changes Windows power policy and may affect battery life, heat and fan noise. It does not overclock the CPU or GPU.",action_name);
+            if(MessageBoxW(hwnd,prompt,APP_NAME,MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES) {
+                DWORD result = action==ID_POWER_RESTORE ? restore_power_profile() : apply_power_profile(action==ID_POWER_HIGH?POWER_PROFILE_HIGH:action==ID_POWER_SAVER?POWER_PROFILE_SAVER:POWER_PROFILE_BALANCED);
+                if(result==ERROR_SUCCESS) {
+                    collect_power_info(set_row);
+                    SetWindowTextW(g_status,L"Power plan updated. Monitor temperatures and system stability.");
+                    ShowWindow(g_power_restore,can_restore_power_profile()?SW_SHOW:SW_HIDE);
+                    InvalidateRect(g_content,NULL,TRUE);
+                } else {
+                    wchar_t error_text[256]; swprintf_s(error_text,256,L"Could not change power plan (Windows error %lu).",result);
+                    SetWindowTextW(g_status,error_text);
+                    MessageBoxW(hwnd,error_text,APP_NAME,MB_OK|MB_ICONERROR);
+                }
+            }
+        }
         else if((LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) || (LOWORD(wp)>=ID_BOARD && LOWORD(wp)<=ID_PERFORMANCE)) {
-            g_page=(int)LOWORD(wp); g_scroll_offset=0;\n            int show_power = (g_page == ID_PERFORMANCE);\n            ShowWindow(g_power_high,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_balanced,show_power?SW_SHOW:SW_HIDE);\n            ShowWindow(g_power_saver,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_restore,show_power?SW_SHOW:SW_HIDE);\n            InvalidateRect(hwnd,NULL,TRUE);
+            g_page=(int)LOWORD(wp); g_scroll_offset=0;
+            int show_power = (g_page == ID_PERFORMANCE);
+            ShowWindow(g_power_high,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_balanced,show_power?SW_SHOW:SW_HIDE);
+            ShowWindow(g_power_saver,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_restore,show_power?SW_SHOW:SW_HIDE);
+            InvalidateRect(hwnd,NULL,TRUE);
         }
         return 0;
     case WM_CTLCOLORSTATIC: {
