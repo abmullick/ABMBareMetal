@@ -142,7 +142,8 @@ static void sample_processes(ULONGLONG system_delta) {
         }
         if(!state) { CloseHandle(h); continue; }
         ULONGLONG delta=0;
-        if(state->pid==pid && CompareFileTime(&state->created,&created)==0) {
+        BOOL same_process=(state->pid==pid && CompareFileTime(&state->created,&created)==0);
+        if(same_process) {
             ULONGLONG old=process_time(state->kernel,state->user);
             ULONGLONG now=process_time(kernel,user);
             if(now>=old) delta=now-old;
@@ -153,7 +154,7 @@ static void sample_processes(ULONGLONG system_delta) {
         }
         state->kernel=kernel; state->user=user; state->seen=TRUE;
         state->working_set=pmc.WorkingSetSize;
-        if(elapsed>0.0 && state->pid==pid) {
+        if(elapsed>0.0 && same_process) {
             if(io.ReadTransferCount>=state->read_bytes) state->io_read_bps=(double)(io.ReadTransferCount-state->read_bytes)/elapsed;
             if(io.WriteTransferCount>=state->write_bytes) state->io_write_bps=(double)(io.WriteTransferCount-state->write_bytes)/elapsed;
         } else { state->io_read_bps=0; state->io_write_bps=0; }
