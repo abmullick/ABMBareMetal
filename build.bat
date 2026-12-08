@@ -11,8 +11,8 @@ if errorlevel 1 (
 
 if not exist build mkdir build
 cl /nologo /std:c11 /W4 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /D_CRT_SECURE_NO_WARNINGS ^
-  /O2 /utf-8 /Fe:build\ABMSystemExplorer.exe src\main.c ^
-  /link /SUBSYSTEM:WINDOWS comctl32.lib comdlg32.lib advapi32.lib user32.lib gdi32.lib
+  /O2 /utf-8 /Fe:build\ABMSystemExplorer.exe src\main.c src\wmi_inventory.c ^
+  /link /SUBSYSTEM:WINDOWS comctl32.lib comdlg32.lib advapi32.lib user32.lib gdi32.lib ole32.lib oleaut32.lib wbemuuid.lib
 
 if errorlevel 1 (
   echo.
