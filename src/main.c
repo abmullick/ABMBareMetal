@@ -265,7 +265,8 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if(include) ++total;
             }
 
-            int available_height=d->rcItem.bottom-104;
+            int content_top = g_page == ID_PERFORMANCE ? 220 : 104;
+            int available_height=d->rcItem.bottom-content_top;
             visible=available_height>0 ? available_height/56 : 1;
             SCROLLINFO si={0}; si.cbSize=sizeof(si); si.fMask=SIF_RANGE|SIF_PAGE|SIF_POS;
             si.nMin=0; si.nMax=total>0?total-1:0; si.nPage=(UINT)visible;
@@ -273,7 +274,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if(g_scroll_offset>max_offset) g_scroll_offset=max_offset;
             si.nPos=g_scroll_offset; SetScrollInfo(g_content,SB_VERT,&si,TRUE);
 
-            int item_index=0, y=104;
+            int item_index=0, y=content_top;
             for(int i=0;i<g_row_count;i++) {
                 const wchar_t *key=g_rows[i].key;
                 int include = g_page == ID_OVERVIEW ||
@@ -289,6 +290,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
                     (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
+                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) ||
                     (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
                 if(!include) continue;
                 if(item_index++ < g_scroll_offset) continue;
@@ -365,7 +367,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_page=(int)LOWORD(wp); g_scroll_offset=0;
             int show_power = (g_page == ID_PERFORMANCE);
             ShowWindow(g_power_high,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_balanced,show_power?SW_SHOW:SW_HIDE);
-            ShowWindow(g_power_saver,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_restore,show_power?SW_SHOW:SW_HIDE);
+            ShowWindow(g_power_saver,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_restore,(show_power && can_restore_power_profile())?SW_SHOW:SW_HIDE);
             InvalidateRect(hwnd,NULL,TRUE);
         }
         return 0;
