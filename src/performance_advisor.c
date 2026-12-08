@@ -23,6 +23,7 @@ static BOOL disk_counters_ready;
 static double disk_active_pct, disk_latency_ms, disk_queue, disk_read_bps, disk_write_bps;
 static BOOL have_disk_sample;
 static void sample_processes(ULONGLONG system_delta);
+static void sample_disk_counters(void);
 
 static ULONGLONG ft_value(FILETIME f) {
     ULARGE_INTEGER v; v.LowPart=f.dwLowDateTime; v.HighPart=f.dwHighDateTime; return v.QuadPart;
