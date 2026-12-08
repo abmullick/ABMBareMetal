@@ -13,6 +13,7 @@
 #include "storage_info.h"
 #include "performance_tuning.h"
 #include "advanced_tuning.h"
+#include "performance_advisor.h"
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "comdlg32.lib")
@@ -38,6 +39,7 @@
 #define ID_ADV_BALANCED 1206
 #define ID_ADV_SUSTAINED 1207
 #define ID_ADV_RESTORE 1208
+#define ID_ADVISOR 1111
 
 static HINSTANCE g_instance;
 static HWND g_window, g_content, g_status;
@@ -100,6 +102,8 @@ static void collect_system(void) {
     collect_storage_info(add_row);
     collect_power_info(add_row);
     collect_advanced_info(add_row);
+    advisor_sample();
+    collect_advisor_report(add_row);
     add_row(L"CPU utilization", L"Sampling live usage...");
     { double initial_sample; get_cpu_utilization(&initial_sample); }
 
@@ -209,8 +213,9 @@ static void create_ui(HWND hwnd) {
     add_button(hwnd,L"Network adapters",ID_NETWORK,422);
     add_button(hwnd,L"Connected devices",ID_DEVICES,468);
     add_button(hwnd,L"Performance tuning",ID_PERFORMANCE,514);
-    add_button(hwnd,L"Refresh",ID_REFRESH,560);
-    add_button(hwnd,L"Export system report",ID_EXPORT,606);
+    add_button(hwnd,L"Optimization advisor",ID_ADVISOR,560);
+    add_button(hwnd,L"Refresh",ID_REFRESH,606);
+    add_button(hwnd,L"Export system report",ID_EXPORT,652);
     g_content = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|WS_VSCROLL|SS_OWNERDRAW,220,0,r.right-220,r.bottom,hwnd,NULL,g_instance,NULL);
     g_status = CreateWindowW(L"STATIC",L"Ready  |  Hardware inventory is read-only; tuning actions require your confirmation.",WS_CHILD|WS_VISIBLE,16,r.bottom-28,850,20,hwnd,NULL,g_instance,NULL);
     g_power_high = CreateWindowW(L"BUTTON",L"High performance",WS_CHILD|BS_PUSHBUTTON,250,112,160,34,hwnd,(HMENU)(INT_PTR)ID_POWER_HIGH,g_instance,NULL);
@@ -252,7 +257,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 g_page == ID_CPU ? L"Processor" : g_page == ID_MEMORY ? L"Memory" :
                 g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" :
                 g_page == ID_BOARD ? L"Motherboard & BIOS" : g_page == ID_NETWORK ? L"Network adapters" :
-                g_page == ID_DEVICES ? L"Connected devices" : g_page == ID_PERFORMANCE ? L"Performance tuning" : L"Operating system";
+                g_page == ID_DEVICES ? L"Connected devices" : g_page == ID_PERFORMANCE ? L"Performance tuning" : g_page == ID_ADVISOR ? L"Optimization advisor" : L"Operating system";
             draw_text(d->hDC,30,24,heading,C_TEXT,g_title_font);
             draw_text(d->hDC,30,58,L"Detected configuration  |  Read-only hardware inventory",C_MUTED,g_small_font);
 
@@ -302,7 +307,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
                     (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
-                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) ||
+                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) || (g_page == ID_ADVISOR && (wcsstr(key,L"Advisor") || wcsstr(key,L"Measured") || wcsstr(key,L"Recommendation") || wcsstr(key,L"Memory pressure") || wcsstr(key,L"System commit") || wcsstr(key,L"Commit limit") || wcsstr(key,L"Storage capacity") || wcsstr(key,L"GPU bottleneck") || wcsstr(key,L"Storage I/O") || wcsstr(key,L"Windows services") || wcsstr(key,L"Thermal"))) ||
                     (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
                 if(!include) continue;
                 if(item_index++ < g_scroll_offset) continue;
@@ -351,7 +356,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         InvalidateRect(g_content,NULL,TRUE); return 0;
     }
     case WM_TIMER: {
-        if(wp==1) { double usage; if(get_cpu_utilization(&usage)) {
+        if(wp==1) { advisor_sample(); collect_advisor_report(set_row); double usage; if(get_cpu_utilization(&usage)) {
             wchar_t value[64]; swprintf_s(value,64,L"%.1f%%",usage); set_row(L"CPU utilization",value);
             InvalidateRect(g_content,NULL,FALSE);
         }} return 0;
@@ -397,7 +402,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
             }
         }
-        else if((LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) || (LOWORD(wp)>=ID_BOARD && LOWORD(wp)<=ID_PERFORMANCE)) {
+        else if((LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) || (LOWORD(wp)>=ID_BOARD && LOWORD(wp)<=ID_PERFORMANCE) || LOWORD(wp)==ID_ADVISOR) {
             g_page=(int)LOWORD(wp); g_scroll_offset=0;
             int show_power = (g_page == ID_PERFORMANCE);
             ShowWindow(g_power_high,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_balanced,show_power?SW_SHOW:SW_HIDE);
