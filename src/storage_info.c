@@ -52,7 +52,7 @@ static void collect_physical_disks(StorageAddRow add_row) {
                             descriptor_buffer, sizeof(descriptor_buffer), &returned, NULL) &&
             returned >= sizeof(STORAGE_DEVICE_DESCRIPTOR)) {
             STORAGE_DEVICE_DESCRIPTOR *desc = (STORAGE_DEVICE_DESCRIPTOR*)descriptor_buffer;
-            add_row(L"Storage physical drive", prefix);
+            { wchar_t title[128]; swprintf_s(title, 128, L"Physical drive %lu", index); add_row(title, L"Accessible"); }
             swprintf_s(value, 256, L"%s", bus_name(desc->BusType));
             { wchar_t key[128]; swprintf_s(key, 128, L"%sBus type", prefix); add_row(key, value); }
             if (desc->RemovableMedia) {
@@ -78,7 +78,7 @@ static void collect_physical_disks(StorageAddRow add_row) {
                 if (MultiByteToWideChar(CP_ACP, 0, revision, -1, wide, 128) > 0) add_row(key, wide);
             }
         } else {
-            add_row(L"Storage physical drive", prefix);
+            { wchar_t title[128]; swprintf_s(title, 128, L"Physical drive %lu", index); add_row(title, L"Detected; descriptor unavailable"); }
         }
 
         DISK_GEOMETRY_EX geometry;
