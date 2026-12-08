@@ -111,7 +111,7 @@ void collect_cpu_info(CpuAddRow add_row) {
                 else if (entry->Relationship == RelationProcessorPackage) ++packages;
                 else if (entry->Relationship == RelationNumaNode) ++numa;
                 else if (entry->Relationship == RelationCache) {
-                    CACHE_DESCRIPTOR *cache = &entry->Cache;
+                    CACHE_RELATIONSHIP *cache = &entry->Cache;
                     wchar_t key[80], value[160];
                     swprintf_s(key, 80, L"L%u cache %u", cache->Level, ++cache_index);
                     swprintf_s(value, 160, L"%u KB, %u-way, line %u bytes, %s",
