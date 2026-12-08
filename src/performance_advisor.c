@@ -85,11 +85,11 @@ static DWORD previous_top_process_pid;
 static double init_disk_counters(void) {
     if(disk_counters_ready) return 1.0;
     if(PdhOpenQueryW(NULL,0,&disk_query)!=ERROR_SUCCESS) return 0.0;
-    if(PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\% Disk Time",0,&disk_active_counter)!=ERROR_SUCCESS ||
-       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Avg. Disk sec/Transfer",0,&disk_latency_counter)!=ERROR_SUCCESS ||
-       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Current Disk Queue Length",0,&disk_queue_counter)!=ERROR_SUCCESS ||
-       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Disk Read Bytes/sec",0,&disk_read_counter)!=ERROR_SUCCESS ||
-       PdhAddEnglishCounterW(disk_query,L"\\\\PhysicalDisk(_Total)\\\\Disk Write Bytes/sec",0,&disk_write_counter)!=ERROR_SUCCESS) {
+    if(PdhAddEnglishCounterW(disk_query,L"\\PhysicalDisk(_Total)\\% Disk Time",0,&disk_active_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\PhysicalDisk(_Total)\\Avg. Disk sec/Transfer",0,&disk_latency_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\PhysicalDisk(_Total)\\Current Disk Queue Length",0,&disk_queue_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\PhysicalDisk(_Total)\\Disk Read Bytes/sec",0,&disk_read_counter)!=ERROR_SUCCESS ||
+       PdhAddEnglishCounterW(disk_query,L"\\PhysicalDisk(_Total)\\Disk Write Bytes/sec",0,&disk_write_counter)!=ERROR_SUCCESS) {
         PdhCloseQuery(disk_query); disk_query=NULL; return 0.0;
     }
     disk_counters_ready=TRUE; PdhCollectQueryData(disk_query); return 1.0;
