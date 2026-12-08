@@ -348,7 +348,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             int action=(int)LOWORD(wp);
             const wchar_t *action_name = action==ID_POWER_HIGH ? L"High performance" : action==ID_POWER_BALANCED ? L"Balanced" : action==ID_POWER_SAVER ? L"Power saver" : L"Restore previous";
             wchar_t prompt[512];
-            swprintf_s(prompt,512,L"Apply the %s Windows power plan?\\n\\nThis changes Windows power policy and may affect battery life, heat and fan noise. It does not overclock the CPU or GPU.",action_name);
+            swprintf_s(prompt,512,L"Apply the %s Windows power plan?\n\nThis changes Windows power policy and may affect battery life, heat and fan noise. It does not overclock the CPU or GPU.",action_name);
             if(MessageBoxW(hwnd,prompt,APP_NAME,MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES) {
                 DWORD result = action==ID_POWER_RESTORE ? restore_power_profile() : apply_power_profile(action==ID_POWER_HIGH?POWER_PROFILE_HIGH:action==ID_POWER_SAVER?POWER_PROFILE_SAVER:POWER_PROFILE_BALANCED);
                 if(result==ERROR_SUCCESS) {
