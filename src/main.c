@@ -3,11 +3,13 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <commctrl.h>
+#include <commdlg.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <wchar.h>
 
 #pragma comment(lib, "comctl32.lib")
+#pragma comment(lib, "comdlg32.lib")
 
 #define APP_NAME L"ABM System Explorer"
 #define ID_REFRESH 1001
@@ -190,12 +192,37 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if(g_status) MoveWindow(g_status,16,HIWORD(lp)-25,LOWORD(lp)-32,20,TRUE);
         InvalidateRect(hwnd,NULL,TRUE); return 0;
     case WM_DRAWITEM: {
-        DRAWITEMSTRUCT *d=(DRAWITEMSTRUCT*)lp; int id=(int)d->CtlID;
+        DRAWITEMSTRUCT *d=(DRAWITEMSTRUCT*)lp;
+        if (d->hwndItem == g_content) {
+            HBRUSH bg=CreateSolidBrush(C_BG); FillRect(d->hDC,&d->rcItem,bg); DeleteObject(bg);
+            const wchar_t *heading = g_page == ID_OVERVIEW ? L"System overview" :
+                g_page == ID_CPU ? L"Processor" : g_page == ID_MEMORY ? L"Memory" :
+                g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" : L"Operating system";
+            draw_text(d->hDC,30,24,heading,C_TEXT,g_title_font);
+            draw_text(d->hDC,30,58,L"Detected configuration  |  Read-only hardware inventory",C_MUTED,g_small_font);
+            int y=104, shown=0;
+            for(int i=0;i<g_row_count;i++) {
+                int include = g_page == ID_OVERVIEW ||
+                    (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
+                    (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
+                    (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display"))) ||
+                    (g_page == ID_STORAGE && wcsstr(g_rows[i].key,L"Drive")) ||
+                    (g_page == ID_OS && (wcsstr(g_rows[i].key,L"Windows") || wcsstr(g_rows[i].key,L"OS") || wcsstr(g_rows[i].key,L"System uptime")));
+                if(!include) continue;
+                RECT card={24,y,d->rcItem.right-24,y+48}; HBRUSH p=CreateSolidBrush(C_PANEL);
+                FillRect(d->hDC,&card,p); DeleteObject(p);
+                draw_text(d->hDC,42,y+15,g_rows[i].key,C_MUTED,g_small_font);
+                draw_text(d->hDC,260,y+14,g_rows[i].value,C_TEXT,g_font);
+                y+=56; shown++; if(y>d->rcItem.bottom-30) break;
+            }
+            if(!shown) draw_text(d->hDC,32,120,L"No information is available in this category yet.",C_MUTED,g_font);
+            return TRUE;
+        }
+        int id=(int)d->CtlID;
         HBRUSH br=CreateSolidBrush(id==g_page?RGB(35,75,125):C_SIDEBAR);
         FillRect(d->hDC,&d->rcItem,br); DeleteObject(br);
         SetBkMode(d->hDC,TRANSPARENT); SetTextColor(d->hDC,id==g_page?RGB(255,255,255):C_MUTED);
         SelectObject(d->hDC,g_font); RECT t=d->rcItem; t.left+=18;
-        DrawTextW(d->hDC,(wchar_t*)(((HWND)d->hwndItem)?L"":L""),-1,&t,DT_VCENTER|DT_SINGLELINE);
         wchar_t label[128]; GetWindowTextW(d->hwndItem,label,128);
         DrawTextW(d->hDC,label,-1,&t,DT_VCENTER|DT_SINGLELINE);
         return TRUE;
