@@ -1,0 +1,242 @@
+#define UNICODE
+#define _UNICODE
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <commctrl.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <wchar.h>
+
+#pragma comment(lib, "comctl32.lib")
+
+#define APP_NAME L"ABM System Explorer"
+#define ID_REFRESH 1001
+#define ID_EXPORT  1002
+#define ID_OVERVIEW 1101
+#define ID_CPU 1102
+#define ID_MEMORY 1103
+#define ID_DISPLAY 1104
+#define ID_STORAGE 1105
+#define ID_OS 1106
+
+static HINSTANCE g_instance;
+static HWND g_window, g_content, g_status;
+static HFONT g_font, g_title_font, g_small_font;
+static HBRUSH g_bg, g_panel, g_sidebar;
+static COLORREF C_BG = RGB(14, 18, 27);
+static COLORREF C_PANEL = RGB(23, 30, 43);
+static COLORREF C_SIDEBAR = RGB(17, 23, 34);
+static COLORREF C_TEXT = RGB(232, 238, 247);
+static COLORREF C_MUTED = RGB(145, 159, 180);
+static COLORREF C_ACCENT = RGB(74, 153, 255);
+
+typedef struct { wchar_t key[96]; wchar_t value[256]; } InfoRow;
+static InfoRow g_rows[64];
+static int g_row_count;
+static int g_page = ID_OVERVIEW;
+
+static void add_row(const wchar_t *key, const wchar_t *value) {
+    if (g_row_count >= 64) return;
+    wcsncpy_s(g_rows[g_row_count].key, 96, key, _TRUNCATE);
+    wcsncpy_s(g_rows[g_row_count].value, 256, value && *value ? value : L"Not available", _TRUNCATE);
+    g_row_count++;
+}
+static void add_num(const wchar_t *key, unsigned long long n, const wchar_t *suffix) {
+    wchar_t b[256]; swprintf_s(b, 256, L"%llu%s", n, suffix); add_row(key, b);
+}
+static void read_registry_string(HKEY root, const wchar_t *sub, const wchar_t *name, const wchar_t *label) {
+    HKEY h; wchar_t b[256] = L"Not available"; DWORD type = 0, cb = sizeof(b);
+    if (RegOpenKeyExW(root, sub, 0, KEY_READ, &h) == ERROR_SUCCESS) {
+        RegQueryValueExW(h, name, NULL, &type, (BYTE*)b, &cb); RegCloseKey(h);
+    }
+    add_row(label, b);
+}
+static void collect_system(void) {
+    g_row_count = 0;
+    wchar_t b[256]; DWORD n = 256;
+    if (GetComputerNameW(b, &n)) add_row(L"Computer name", b);
+    else add_row(L"Computer name", L"Not available");
+
+    SYSTEM_INFO si; GetNativeSystemInfo(&si);
+    const wchar_t *arch = si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64 ? L"x64 (AMD64)" :
+        si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_ARM64 ? L"ARM64" :
+        si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL ? L"x86" : L"Unknown";
+    add_row(L"System architecture", arch);
+    add_num(L"Logical processors", si.dwNumberOfProcessors, L"");
+
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", L"ProcessorNameString", L"Processor");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"ProductName", L"Windows edition");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"DisplayVersion", L"Windows release");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"CurrentBuild", L"OS build");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", L"SystemManufacturer", L"System manufacturer");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", L"SystemProductName", L"System model");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", L"BaseBoardManufacturer", L"Motherboard manufacturer");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", L"BaseBoardProduct", L"Motherboard model");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", L"BIOSVendor", L"BIOS vendor");
+    read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", L"BIOSVersion", L"BIOS version");
+
+    MEMORYSTATUSEX ms; ZeroMemory(&ms, sizeof(ms)); ms.dwLength = sizeof(ms);
+    if (GlobalMemoryStatusEx(&ms)) {
+        add_num(L"Installed physical memory", ms.ullTotalPhys / (1024ULL*1024*1024), L" GB");
+        add_num(L"Available physical memory", ms.ullAvailPhys / (1024ULL*1024*1024), L" GB");
+        add_num(L"Memory in use", ms.dwMemoryLoad, L"%");
+        add_num(L"Virtual memory total", ms.ullTotalVirtual / (1024ULL*1024*1024), L" GB");
+    }
+
+    ULONGLONG up = GetTickCount64() / 1000;
+    wchar_t uptime[128]; swprintf_s(uptime, 128, L"%llu days, %llu hours, %llu minutes",
+        up/86400, (up%86400)/3600, (up%3600)/60);
+    add_row(L"System uptime", uptime);
+
+    DISPLAY_DEVICEW dd; ZeroMemory(&dd, sizeof(dd)); dd.cb = sizeof(dd);
+    if (EnumDisplayDevicesW(NULL, 0, &dd, 0)) {
+        add_row(L"Graphics adapter", dd.DeviceString);
+        add_row(L"Graphics device ID", dd.DeviceID);
+    }
+    DEVMODEW dm; ZeroMemory(&dm, sizeof(dm)); dm.dmSize = sizeof(dm);
+    if (EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &dm)) {
+        wchar_t res[128]; swprintf_s(res, 128, L"%lu x %lu @ %lu Hz",
+            dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
+        add_row(L"Active display mode", res);
+    }
+
+    DWORD drives = GetLogicalDrives();
+    for (int i=0; i<26; ++i) if (drives & (1u<<i)) {
+        wchar_t root[4] = { (wchar_t)(L'A'+i), L':', L'\\', 0 };
+        if (GetDriveTypeW(root) == DRIVE_FIXED) {
+            ULARGE_INTEGER freeb, totalb, totalfree;
+            if (GetDiskFreeSpaceExW(root, &freeb, &totalb, &totalfree)) {
+                wchar_t label[64], val[256];
+                swprintf_s(label, 64, L"Drive %c: capacity", L'A'+i);
+                swprintf_s(val, 256, L"%.1f GB total, %.1f GB free",
+                    (double)totalb.QuadPart/1073741824.0, (double)freeb.QuadPart/1073741824.0);
+                add_row(label, val);
+            }
+        }
+    }
+}
+
+static void draw_text(HDC dc, int x, int y, const wchar_t *s, COLORREF color, HFONT font) {
+    SetTextColor(dc, color); SetBkMode(dc, TRANSPARENT);
+    HFONT old = (HFONT)SelectObject(dc, font); TextOutW(dc, x, y, s, (int)wcslen(s)); SelectObject(dc, old);
+}
+static void paint_content(HWND hwnd) {
+    PAINTSTRUCT ps; HDC dc = BeginPaint(hwnd, &ps);
+    RECT rc; GetClientRect(hwnd, &rc);
+    HBRUSH bg = CreateSolidBrush(C_BG); FillRect(dc, &rc, bg); DeleteObject(bg);
+    draw_text(dc, 30, 24, g_page == ID_OVERVIEW ? L"System overview" :
+        g_page == ID_CPU ? L"Processor" : g_page == ID_MEMORY ? L"Memory" :
+        g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" : L"Operating system",
+        C_TEXT, g_title_font);
+    draw_text(dc, 30, 58, L"Detected configuration  |  Read-only hardware inventory", C_MUTED, g_small_font);
+
+    int y = 104, shown = 0;
+    for (int i=0; i<g_row_count; ++i) {
+        int include = g_page == ID_OVERVIEW ||
+            (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
+            (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
+            (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display"))) ||
+            (g_page == ID_STORAGE && wcsstr(g_rows[i].key,L"Drive")) ||
+            (g_page == ID_OS && (wcsstr(g_rows[i].key,L"Windows") || wcsstr(g_rows[i].key,L"OS") || wcsstr(g_rows[i].key,L"System uptime")));
+        if (!include) continue;
+        RECT card = {24,y,rc.right-24,y+48}; HBRUSH p = CreateSolidBrush(C_PANEL);
+        FillRect(dc,&card,p); DeleteObject(p);
+        draw_text(dc,42,y+15,g_rows[i].key,C_MUTED,g_small_font);
+        draw_text(dc,260,y+14,g_rows[i].value,C_TEXT,g_font);
+        y += 56; shown++;
+        if (y > rc.bottom-30) break;
+    }
+    if (!shown) draw_text(dc, 32, 120, L"No information is available in this category yet.", C_MUTED, g_font);
+    EndPaint(hwnd, &ps);
+}
+static void add_button(HWND parent, const wchar_t *label, int id, int y) {
+    HWND h = CreateWindowW(L"BUTTON", label, WS_CHILD|WS_VISIBLE|BS_OWNERDRAW,
+        14,y,190,38,parent,(HMENU)(INT_PTR)id,g_instance,NULL);
+    (void)h;
+}
+static void create_ui(HWND hwnd) {
+    RECT r; GetClientRect(hwnd,&r);
+    HWND side = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE,0,0,220,r.bottom,hwnd,NULL,g_instance,NULL);
+    (void)side;
+    add_button(hwnd,L"Overview",ID_OVERVIEW,100);
+    add_button(hwnd,L"Processor",ID_CPU,146);
+    add_button(hwnd,L"Memory",ID_MEMORY,192);
+    add_button(hwnd,L"Display & graphics",ID_DISPLAY,238);
+    add_button(hwnd,L"Storage",ID_STORAGE,284);
+    add_button(hwnd,L"Operating system",ID_OS,330);
+    add_button(hwnd,L"Refresh",ID_REFRESH,410);
+    add_button(hwnd,L"Export HTML report",ID_EXPORT,456);
+    g_content = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|SS_OWNERDRAW,220,0,r.right-220,r.bottom,hwnd,NULL,g_instance,NULL);
+    g_status = CreateWindowW(L"STATIC",L"Ready  |  Some advanced sensor data requires vendor support or elevated access.",WS_CHILD|WS_VISIBLE,16,r.bottom-28,850,20,hwnd,NULL,g_instance,NULL);
+}
+static void export_report(void) {
+    wchar_t path[MAX_PATH] = L"ABM-System-Report.txt";
+    OPENFILENAMEW ofn; ZeroMemory(&ofn,sizeof(ofn)); ofn.lStructSize=sizeof(ofn);
+    ofn.hwndOwner=g_window; ofn.lpstrFilter=L"Text report (*.txt)\0*.txt\0All files (*.*)\0*.*\0";
+    ofn.lpstrFile=path; ofn.nMaxFile=MAX_PATH; ofn.Flags=OFN_OVERWRITEPROMPT|OFN_PATHMUSTEXIST;
+    ofn.lpstrDefExt=L"txt";
+    if (!GetSaveFileNameW(&ofn)) return;
+    FILE *f=NULL; _wfopen_s(&f,path,L"w, ccs=UTF-8"); if (!f) return;
+    fwprintf(f,L"ABM System Explorer - System report\r\n\r\n");
+    for(int i=0;i<g_row_count;i++) fwprintf(f,L"%-32s %s\r\n",g_rows[i].key,g_rows[i].value);
+    fclose(f);
+    MessageBoxW(g_window,L"Report saved successfully.",APP_NAME,MB_OK|MB_ICONINFORMATION);
+}
+static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch(msg) {
+    case WM_CREATE: collect_system(); create_ui(hwnd); return 0;
+    case WM_SIZE:
+        if(g_content) MoveWindow(g_content,220,0,LOWORD(lp)-220,HIWORD(lp)-30,TRUE);
+        if(g_status) MoveWindow(g_status,16,HIWORD(lp)-25,LOWORD(lp)-32,20,TRUE);
+        InvalidateRect(hwnd,NULL,TRUE); return 0;
+    case WM_DRAWITEM: {
+        DRAWITEMSTRUCT *d=(DRAWITEMSTRUCT*)lp; int id=(int)d->CtlID;
+        HBRUSH br=CreateSolidBrush(id==g_page?RGB(35,75,125):C_SIDEBAR);
+        FillRect(d->hDC,&d->rcItem,br); DeleteObject(br);
+        SetBkMode(d->hDC,TRANSPARENT); SetTextColor(d->hDC,id==g_page?RGB(255,255,255):C_MUTED);
+        SelectObject(d->hDC,g_font); RECT t=d->rcItem; t.left+=18;
+        DrawTextW(d->hDC,(wchar_t*)(((HWND)d->hwndItem)?L"":L""),-1,&t,DT_VCENTER|DT_SINGLELINE);
+        wchar_t label[128]; GetWindowTextW(d->hwndItem,label,128);
+        DrawTextW(d->hDC,label,-1,&t,DT_VCENTER|DT_SINGLELINE);
+        return TRUE;
+    }
+    case WM_COMMAND:
+        if(LOWORD(wp)==ID_REFRESH) { collect_system(); InvalidateRect(g_content,NULL,TRUE); }
+        else if(LOWORD(wp)==ID_EXPORT) export_report();
+        else if(LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) {
+            g_page=(int)LOWORD(wp); InvalidateRect(hwnd,NULL,TRUE);
+        }
+        return 0;
+    case WM_CTLCOLORSTATIC: {
+        HDC dc=(HDC)wp; SetTextColor(dc,C_MUTED); SetBkColor(dc,C_BG); return (LRESULT)g_bg;
+    }
+    case WM_PAINT: {
+        PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); RECT r; GetClientRect(hwnd,&r);
+        RECT s={0,0,220,r.bottom}; FillRect(dc,&s,g_sidebar);
+        draw_text(dc,22,28,L"ABM",RGB(255,255,255),g_title_font);
+        draw_text(dc,22,58,L"SYSTEM EXPLORER",C_ACCENT,g_small_font);
+        EndPaint(hwnd,&ps); return 0;
+    }
+    case WM_CLOSE: DestroyWindow(hwnd); return 0;
+    case WM_DESTROY: PostQuitMessage(0); return 0;
+    }
+    return DefWindowProcW(hwnd,msg,wp,lp);
+}
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,PWSTR cmd,int show) {
+    (void)prev;(void)cmd; g_instance=instance;
+    INITCOMMONCONTROLSEX ic={sizeof(ic),ICC_STANDARD_CLASSES}; InitCommonControlsEx(&ic);
+    g_bg=CreateSolidBrush(C_BG); g_panel=CreateSolidBrush(C_PANEL); g_sidebar=CreateSolidBrush(C_SIDEBAR);
+    g_font=CreateFontW(17,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_DONTCARE,L"Segoe UI");
+    g_title_font=CreateFontW(27,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_DONTCARE,L"Segoe UI");
+    g_small_font=CreateFontW(13,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_DONTCARE,L"Segoe UI");
+    WNDCLASSW wc={0}; wc.lpfnWndProc=wndproc; wc.hInstance=instance; wc.lpszClassName=L"ABMSystemExplorerWindow";
+    wc.hCursor=LoadCursor(NULL,IDC_ARROW); wc.hbrBackground=g_bg; RegisterClassW(&wc);
+    g_window=CreateWindowExW(0,wc.lpszClassName,APP_NAME,WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+        CW_USEDEFAULT,CW_USEDEFAULT,1120,760,NULL,NULL,instance,NULL);
+    if(!g_window) return 1;
+    ShowWindow(g_window,show); UpdateWindow(g_window);
+    MSG msg; while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
+    DeleteObject(g_font);DeleteObject(g_title_font);DeleteObject(g_small_font);
+    DeleteObject(g_bg);DeleteObject(g_panel);DeleteObject(g_sidebar);
+    return (int)msg.wParam;
+}
