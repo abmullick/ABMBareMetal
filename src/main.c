@@ -12,6 +12,7 @@
 #include "gpu_info.h"
 #include "storage_info.h"
 #include "performance_tuning.h"
+#include "advanced_tuning.h"
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "comdlg32.lib")
@@ -33,10 +34,15 @@
 #define ID_POWER_BALANCED 1202
 #define ID_POWER_SAVER 1203
 #define ID_POWER_RESTORE 1204
+#define ID_ADV_RESPONSIVE 1205
+#define ID_ADV_BALANCED 1206
+#define ID_ADV_SUSTAINED 1207
+#define ID_ADV_RESTORE 1208
 
 static HINSTANCE g_instance;
 static HWND g_window, g_content, g_status;
 static HWND g_power_high, g_power_balanced, g_power_saver, g_power_restore;
+static HWND g_adv_responsive, g_adv_balanced, g_adv_sustained, g_adv_restore;
 static HFONT g_font, g_title_font, g_small_font;
 static HBRUSH g_bg, g_panel, g_sidebar;
 static COLORREF C_BG = RGB(14, 18, 27);
@@ -93,6 +99,7 @@ static void collect_system(void) {
     collect_gpu_info(add_row);
     collect_storage_info(add_row);
     collect_power_info(add_row);
+    collect_advanced_info(add_row);
     add_row(L"CPU utilization", L"Sampling live usage...");
     { double initial_sample; get_cpu_utilization(&initial_sample); }
 
@@ -211,6 +218,11 @@ static void create_ui(HWND hwnd) {
     g_power_saver = CreateWindowW(L"BUTTON",L"Power saver",WS_CHILD|BS_PUSHBUTTON,560,112,140,34,hwnd,(HMENU)(INT_PTR)ID_POWER_SAVER,g_instance,NULL);
     g_power_restore = CreateWindowW(L"BUTTON",L"Restore previous",WS_CHILD|BS_PUSHBUTTON,710,112,150,34,hwnd,(HMENU)(INT_PTR)ID_POWER_RESTORE,g_instance,NULL);
     ShowWindow(g_power_high,SW_HIDE); ShowWindow(g_power_balanced,SW_HIDE); ShowWindow(g_power_saver,SW_HIDE); ShowWindow(g_power_restore,SW_HIDE);
+    g_adv_responsive = CreateWindowW(L"BUTTON",L"CPU responsive",WS_CHILD|BS_PUSHBUTTON,250,154,145,34,hwnd,(HMENU)(INT_PTR)ID_ADV_RESPONSIVE,g_instance,NULL);
+    g_adv_balanced = CreateWindowW(L"BUTTON",L"CPU balanced",WS_CHILD|BS_PUSHBUTTON,405,154,145,34,hwnd,(HMENU)(INT_PTR)ID_ADV_BALANCED,g_instance,NULL);
+    g_adv_sustained = CreateWindowW(L"BUTTON",L"Max sustained CPU",WS_CHILD|BS_PUSHBUTTON,560,154,165,34,hwnd,(HMENU)(INT_PTR)ID_ADV_SUSTAINED,g_instance,NULL);
+    g_adv_restore = CreateWindowW(L"BUTTON",L"Restore CPU policy",WS_CHILD|BS_PUSHBUTTON,735,154,155,34,hwnd,(HMENU)(INT_PTR)ID_ADV_RESTORE,g_instance,NULL);
+    ShowWindow(g_adv_responsive,SW_HIDE); ShowWindow(g_adv_balanced,SW_HIDE); ShowWindow(g_adv_sustained,SW_HIDE); ShowWindow(g_adv_restore,SW_HIDE);
 }
 static void export_report(void) {
     wchar_t path[MAX_PATH] = L"ABM-System-Report.txt";
@@ -260,12 +272,12 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
                     (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
-                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore"))) ||
+                    (g_page == ID_PERFORMANCE && (wcsstr(key,L"power") || wcsstr(key,L"Power") || wcsstr(key,L"Performance") || wcsstr(key,L"Restore") || wcsstr(key,L"Advanced"))) ||
                     (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
                 if(include) ++total;
             }
 
-            int content_top = g_page == ID_PERFORMANCE ? 220 : 104;
+            int content_top = g_page == ID_PERFORMANCE ? 270 : 104;
             int available_height=d->rcItem.bottom-content_top;
             visible=available_height>0 ? available_height/56 : 1;
             SCROLLINFO si={0}; si.cbSize=sizeof(si); si.fMask=SIF_RANGE|SIF_PAGE|SIF_POS;
@@ -302,7 +314,10 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 y+=56;
             }
             if(!total) draw_text(d->hDC,32,180,L"No information is available in this category yet.",C_MUTED,g_font);
-            if(g_page == ID_PERFORMANCE) draw_text(d->hDC,250,165,L"Choose a Windows power plan. High performance may increase heat, fan noise and power use.",C_MUTED,g_small_font);
+            if(g_page == ID_PERFORMANCE) {
+                draw_text(d->hDC,250,205,L"Advanced CPU policy (AC power only): EPP, boost mode and core parking.",C_MUTED,g_small_font);
+                draw_text(d->hDC,250,229,L"Hardware/firmware dependent. Changes require confirmation; original values can be restored in-session.",C_MUTED,g_small_font);
+            }
             return TRUE;
         }
         int id=(int)d->CtlID;
@@ -344,6 +359,25 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_COMMAND:
         if(LOWORD(wp)==ID_REFRESH) { g_scroll_offset=0; collect_system(); InvalidateRect(g_content,NULL,TRUE); }
         else if(LOWORD(wp)==ID_EXPORT) export_report();
+        else if(LOWORD(wp)>=ID_ADV_RESPONSIVE && LOWORD(wp)<=ID_ADV_RESTORE) {
+            int action=(int)LOWORD(wp);
+            const wchar_t *name=action==ID_ADV_RESPONSIVE?L"CPU responsive":action==ID_ADV_BALANCED?L"CPU balanced":action==ID_ADV_SUSTAINED?L"maximum sustained CPU":L"restore original CPU policy";
+            wchar_t prompt[640];
+            swprintf_s(prompt,640,L"Apply %s?\n\nThis changes advanced AC processor power-policy values: energy-performance preference, CPU boost mode and core parking. It does not change voltage, clock limits, BIOS settings or battery/DC policy. Increased boost and unparked cores can increase heat, fan noise and power consumption.",name);
+            if(MessageBoxW(hwnd,prompt,APP_NAME,MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES) {
+                DWORD result=action==ID_ADV_RESTORE?restore_advanced_profile():apply_advanced_profile(action==ID_ADV_RESPONSIVE?ADV_PROFILE_RESPONSIVE:action==ID_ADV_BALANCED?ADV_PROFILE_BALANCED:ADV_PROFILE_SUSTAINED);
+                if(result==ERROR_SUCCESS) {
+                    collect_advanced_info(set_row);
+                    SetWindowTextW(g_status,L"Advanced CPU policy updated. Check temperatures and stability under sustained load.");
+                    ShowWindow(g_adv_restore,can_restore_advanced_profile()?SW_SHOW:SW_HIDE);
+                    InvalidateRect(g_content,NULL,TRUE);
+                } else {
+                    wchar_t error_text[320]; swprintf_s(error_text,320,L"Could not apply advanced CPU policy (Windows error %lu). The platform or active power plan may not expose this setting.",result);
+                    SetWindowTextW(g_status,error_text);
+                    MessageBoxW(hwnd,error_text,APP_NAME,MB_OK|MB_ICONERROR);
+                }
+            }
+        }
         else if(LOWORD(wp)>=ID_POWER_HIGH && LOWORD(wp)<=ID_POWER_RESTORE) {
             int action=(int)LOWORD(wp);
             const wchar_t *action_name = action==ID_POWER_HIGH ? L"High performance" : action==ID_POWER_BALANCED ? L"Balanced" : action==ID_POWER_SAVER ? L"Power saver" : L"Restore previous";
@@ -368,6 +402,8 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             int show_power = (g_page == ID_PERFORMANCE);
             ShowWindow(g_power_high,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_balanced,show_power?SW_SHOW:SW_HIDE);
             ShowWindow(g_power_saver,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_power_restore,(show_power && can_restore_power_profile())?SW_SHOW:SW_HIDE);
+            ShowWindow(g_adv_responsive,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_adv_balanced,show_power?SW_SHOW:SW_HIDE);
+            ShowWindow(g_adv_sustained,show_power?SW_SHOW:SW_HIDE); ShowWindow(g_adv_restore,(show_power && can_restore_advanced_profile())?SW_SHOW:SW_HIDE);
             InvalidateRect(hwnd,NULL,TRUE);
         }
         return 0;
