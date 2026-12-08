@@ -59,14 +59,22 @@ static void collect_physical_disks(StorageAddRow add_row) {
                 add_row(key, L"Yes");
             }
             if (desc->ProductIdOffset && desc->ProductIdOffset < returned) {
-                wchar_t key[128]; swprintf_s(key, 128, L"%sProduct ID", prefix);
-                add_row(key, (wchar_t*)(descriptor_buffer + desc->ProductIdOffset));
+                wchar_t key[128], wide[128];
+                swprintf_s(key, 128, L"%sProduct ID", prefix);
+                char *product = (char*)(descriptor_buffer + desc->ProductIdOffset);
+                if (MultiByteToWideChar(CP_ACP, 0, product, -1, wide, 128) > 0) add_row(key, wide);
             }
             if (desc->VendorIdOffset && desc->VendorIdOffset < returned) {
-                wchar_t key[128]; swprintf_s(key, 128, L"%sVendor ID", prefix);
+                wchar_t key[128], wide[128];
+                swprintf_s(key, 128, L"%sVendor ID", prefix);
                 char *vendor = (char*)(descriptor_buffer + desc->VendorIdOffset);
-                wchar_t wide[128]; MultiByteToWideChar(CP_ACP, 0, vendor, -1, wide, 128);
-                add_row(key, wide);
+                if (MultiByteToWideChar(CP_ACP, 0, vendor, -1, wide, 128) > 0) add_row(key, wide);
+            }
+            if (desc->ProductRevisionOffset && desc->ProductRevisionOffset < returned) {
+                wchar_t key[128], wide[128];
+                swprintf_s(key, 128, L"%sFirmware revision", prefix);
+                char *revision = (char*)(descriptor_buffer + desc->ProductRevisionOffset);
+                if (MultiByteToWideChar(CP_ACP, 0, revision, -1, wide, 128) > 0) add_row(key, wide);
             }
         } else {
             add_row(L"Storage physical drive", prefix);
