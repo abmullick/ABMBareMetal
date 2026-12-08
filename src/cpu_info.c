@@ -72,13 +72,17 @@ void collect_cpu_info(CpuAddRow add_row) {
         }
     }
 
-    if (max_leaf >= 0x80000004) {
-        wchar_t brand[49] = {0};
+    __cpuid(r, (int)0x80000000);
+    unsigned int max_extended_leaf = (unsigned int)r[0];
+    if (max_extended_leaf >= 0x80000004) {
+        char brand_ascii[49] = {0};
+        wchar_t brand[128] = {0};
         for (int leaf = 0; leaf < 3; ++leaf) {
             __cpuidex(r, (int)(0x80000002 + leaf), 0);
-            memcpy(brand + leaf * 16, r, 16);
+            memcpy(brand_ascii + leaf * 16, r, 16);
         }
-        brand[48] = L'\0';
+        brand_ascii[48] = '\0';
+        MultiByteToWideChar(CP_ACP, 0, brand_ascii, -1, brand, 128);
         emit(add_row, L"CPU brand string", brand);
     }
 #else
