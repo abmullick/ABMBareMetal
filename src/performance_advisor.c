@@ -69,6 +69,7 @@ static unsigned int process_current_count;
 static double top_process_cpu;
 static DWORD top_process_pid;
 static DWORD top_process_streak;
+static DWORD previous_top_process_pid;
 
 static ULONGLONG process_time(FILETIME k, FILETIME u) {
     return ft_value(k) + ft_value(u);
@@ -129,8 +130,10 @@ static void sample_processes(ULONGLONG system_delta) {
         top_process_cpu=process_current[i].cpu_percent; top_process_pid=process_current[i].pid;
     }
     if(top_process_cpu>=25.0 && top_process_pid) {
-        if(top_process_pid==top_process_pid) top_process_streak++;
+        if(top_process_pid==previous_top_process_pid) top_process_streak++;
+        else top_process_streak=1;
     } else top_process_streak=0;
+    previous_top_process_pid=top_process_pid;
 }
 static void emit_process_rankings(AdvisorAddRow add) {
     BOOL used[PROCESS_LIMIT]={0};
