@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <wchar.h>
 #include "wmi_inventory.h"
+#include "cpu_info.h"
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "comdlg32.lib")
@@ -40,12 +41,22 @@ typedef struct { wchar_t key[128]; wchar_t value[512]; } InfoRow;
 static InfoRow g_rows[512];
 static int g_row_count;
 static int g_page = ID_OVERVIEW;
+static int g_scroll_offset = 0;
 
 static void add_row(const wchar_t *key, const wchar_t *value) {
     if (g_row_count >= 512) return;
     wcsncpy_s(g_rows[g_row_count].key, 128, key, _TRUNCATE);
     wcsncpy_s(g_rows[g_row_count].value, 512, value && *value ? value : L"Not available", _TRUNCATE);
     g_row_count++;
+}
+static void set_row(const wchar_t *key, const wchar_t *value) {
+    for (int i = 0; i < g_row_count; ++i) {
+        if (_wcsicmp(g_rows[i].key, key) == 0) {
+            wcsncpy_s(g_rows[i].value, 512, value && *value ? value : L"Not available", _TRUNCATE);
+            return;
+        }
+    }
+    add_row(key, value);
 }
 static void add_num(const wchar_t *key, unsigned long long n, const wchar_t *suffix) {
     wchar_t b[256]; swprintf_s(b, 256, L"%llu%s", n, suffix); add_row(key, b);
@@ -69,6 +80,9 @@ static void collect_system(void) {
         si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL ? L"x86" : L"Unknown";
     add_row(L"System architecture", arch);
     add_num(L"Logical processors", si.dwNumberOfProcessors, L"");
+    collect_cpu_info(add_row);
+    add_row(L"CPU utilization", L"Sampling live usage...");
+    { double initial_sample; get_cpu_utilization(&initial_sample); }
 
     read_registry_string(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", L"ProcessorNameString", L"Processor");
     read_registry_string(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"ProductName", L"Windows edition");
@@ -177,7 +191,7 @@ static void create_ui(HWND hwnd) {
     add_button(hwnd,L"Connected devices",ID_DEVICES,468);
     add_button(hwnd,L"Refresh",ID_REFRESH,540);
     add_button(hwnd,L"Export system report",ID_EXPORT,586);
-    g_content = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|SS_OWNERDRAW,220,0,r.right-220,r.bottom,hwnd,NULL,g_instance,NULL);
+    g_content = CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|WS_VSCROLL|SS_OWNERDRAW,220,0,r.right-220,r.bottom,hwnd,NULL,g_instance,NULL);
     g_status = CreateWindowW(L"STATIC",L"Ready  |  Some advanced sensor data requires vendor support or elevated access.",WS_CHILD|WS_VISIBLE,16,r.bottom-28,850,20,hwnd,NULL,g_instance,NULL);
 }
 static void export_report(void) {
@@ -195,7 +209,7 @@ static void export_report(void) {
 }
 static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch(msg) {
-    case WM_CREATE: collect_system(); create_ui(hwnd); return 0;
+    case WM_CREATE: collect_system(); create_ui(hwnd); SetTimer(hwnd,1,1000,NULL); return 0;
     case WM_SIZE:
         if(g_content) MoveWindow(g_content,220,0,LOWORD(lp)-220,HIWORD(lp)-30,TRUE);
         if(g_status) MoveWindow(g_status,16,HIWORD(lp)-25,LOWORD(lp)-32,20,TRUE);
@@ -206,28 +220,67 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             HBRUSH bg=CreateSolidBrush(C_BG); FillRect(d->hDC,&d->rcItem,bg); DeleteObject(bg);
             const wchar_t *heading = g_page == ID_OVERVIEW ? L"System overview" :
                 g_page == ID_CPU ? L"Processor" : g_page == ID_MEMORY ? L"Memory" :
-                g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" : g_page == ID_BOARD ? L"Motherboard & BIOS" : g_page == ID_NETWORK ? L"Network adapters" : g_page == ID_DEVICES ? L"Connected devices" : L"Operating system";
+                g_page == ID_DISPLAY ? L"Display & graphics" : g_page == ID_STORAGE ? L"Storage" :
+                g_page == ID_BOARD ? L"Motherboard & BIOS" : g_page == ID_NETWORK ? L"Network adapters" :
+                g_page == ID_DEVICES ? L"Connected devices" : L"Operating system";
             draw_text(d->hDC,30,24,heading,C_TEXT,g_title_font);
             draw_text(d->hDC,30,58,L"Detected configuration  |  Read-only hardware inventory",C_MUTED,g_small_font);
-            int y=104, shown=0;
+
+            int total=0, visible=0;
             for(int i=0;i<g_row_count;i++) {
+                const wchar_t *key=g_rows[i].key;
                 int include = g_page == ID_OVERVIEW ||
-                    (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
-                    (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
-                    (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display") || wcsstr(g_rows[i].key,L"Video controller"))) ||
-                    (g_page == ID_STORAGE && (wcsstr(g_rows[i].key,L"Drive") || wcsstr(g_rows[i].key,L"Physical disk"))) ||
-                    (g_page == ID_BOARD && (wcsstr(g_rows[i].key,L"Baseboard") || wcsstr(g_rows[i].key,L"BIOS") || wcsstr(g_rows[i].key,L"Motherboard"))) ||
-                    (g_page == ID_NETWORK && wcsstr(g_rows[i].key,L"Network adapter")) ||
-                    (g_page == ID_DEVICES && wcsstr(g_rows[i].key,L"PnP device")) ||
-                    (g_page == ID_OS && (wcsstr(g_rows[i].key,L"Windows") || wcsstr(g_rows[i].key,L"OS") || wcsstr(g_rows[i].key,L"System uptime")));
+                    (g_page == ID_CPU && (wcsstr(key,L"Processor") || wcsstr(key,L"processor") ||
+                        wcsstr(key,L"architecture") || wcsstr(key,L"processors") || wcsstr(key,L"CPU") ||
+                        wcsstr(key,L"cache") || wcsstr(key,L"Cache") || wcsstr(key,L"SSE") ||
+                        wcsstr(key,L"AVX") || wcsstr(key,L"AES") || wcsstr(key,L"BMI") ||
+                        wcsstr(key,L"SHA") || wcsstr(key,L"Hardware virtualization") || wcsstr(key,L"NUMA"))) ||
+                    (g_page == ID_MEMORY && (wcsstr(key,L"memory") || wcsstr(key,L"Memory"))) ||
+                    (g_page == ID_DISPLAY && (wcsstr(key,L"Graphics") || wcsstr(key,L"display") ||
+                        wcsstr(key,L"Display") || wcsstr(key,L"Video controller"))) ||
+                    (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk"))) ||
+                    (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
+                    (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
+                    (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
+                    (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
+                if(include) ++total;
+            }
+
+            int available_height=d->rcItem.bottom-104;
+            visible=available_height>0 ? available_height/56 : 1;
+            SCROLLINFO si={0}; si.cbSize=sizeof(si); si.fMask=SIF_RANGE|SIF_PAGE|SIF_POS;
+            si.nMin=0; si.nMax=total>0?total-1:0; si.nPage=(UINT)visible;
+            int max_offset=total-visible; if(max_offset<0) max_offset=0;
+            if(g_scroll_offset>max_offset) g_scroll_offset=max_offset;
+            si.nPos=g_scroll_offset; SetScrollInfo(g_content,SB_VERT,&si,TRUE);
+
+            int item_index=0, y=104;
+            for(int i=0;i<g_row_count;i++) {
+                const wchar_t *key=g_rows[i].key;
+                int include = g_page == ID_OVERVIEW ||
+                    (g_page == ID_CPU && (wcsstr(key,L"Processor") || wcsstr(key,L"processor") ||
+                        wcsstr(key,L"architecture") || wcsstr(key,L"processors") || wcsstr(key,L"CPU") ||
+                        wcsstr(key,L"cache") || wcsstr(key,L"Cache") || wcsstr(key,L"SSE") ||
+                        wcsstr(key,L"AVX") || wcsstr(key,L"AES") || wcsstr(key,L"BMI") ||
+                        wcsstr(key,L"SHA") || wcsstr(key,L"Hardware virtualization") || wcsstr(key,L"NUMA"))) ||
+                    (g_page == ID_MEMORY && (wcsstr(key,L"memory") || wcsstr(key,L"Memory"))) ||
+                    (g_page == ID_DISPLAY && (wcsstr(key,L"Graphics") || wcsstr(key,L"display") ||
+                        wcsstr(key,L"Display") || wcsstr(key,L"Video controller"))) ||
+                    (g_page == ID_STORAGE && (wcsstr(key,L"Drive") || wcsstr(key,L"Physical disk"))) ||
+                    (g_page == ID_BOARD && (wcsstr(key,L"Baseboard") || wcsstr(key,L"BIOS") || wcsstr(key,L"Motherboard"))) ||
+                    (g_page == ID_NETWORK && wcsstr(key,L"Network adapter")) ||
+                    (g_page == ID_DEVICES && wcsstr(key,L"PnP device")) ||
+                    (g_page == ID_OS && (wcsstr(key,L"Windows") || wcsstr(key,L"OS") || wcsstr(key,L"System uptime")));
                 if(!include) continue;
+                if(item_index++ < g_scroll_offset) continue;
+                if(y+48>d->rcItem.bottom-8) break;
                 RECT card={24,y,d->rcItem.right-24,y+48}; HBRUSH p=CreateSolidBrush(C_PANEL);
                 FillRect(d->hDC,&card,p); DeleteObject(p);
                 draw_text(d->hDC,42,y+15,g_rows[i].key,C_MUTED,g_small_font);
                 draw_text(d->hDC,260,y+14,g_rows[i].value,C_TEXT,g_font);
-                y+=56; shown++; if(y>d->rcItem.bottom-30) break;
+                y+=56;
             }
-            if(!shown) draw_text(d->hDC,32,120,L"No information is available in this category yet.",C_MUTED,g_font);
+            if(!total) draw_text(d->hDC,32,120,L"No information is available in this category yet.",C_MUTED,g_font);
             return TRUE;
         }
         int id=(int)d->CtlID;
@@ -239,11 +292,38 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         DrawTextW(d->hDC,label,-1,&t,DT_VCENTER|DT_SINGLELINE);
         return TRUE;
     }
+    case WM_VSCROLL: {
+        SCROLLINFO si={0}; si.cbSize=sizeof(si); si.fMask=SIF_ALL; GetScrollInfo(g_content,SB_VERT,&si);
+        int max_offset=(int)si.nMax-(int)si.nPage+1; if(max_offset<0) max_offset=0;
+        switch(LOWORD(wp)) {
+        case SB_LINEUP: --g_scroll_offset; break;
+        case SB_LINEDOWN: ++g_scroll_offset; break;
+        case SB_PAGEUP: g_scroll_offset-=(int)si.nPage; break;
+        case SB_PAGEDOWN: g_scroll_offset+=(int)si.nPage; break;
+        case SB_THUMBPOSITION: case SB_THUMBTRACK: g_scroll_offset=si.nTrackPos; break;
+        case SB_TOP: g_scroll_offset=0; break;
+        case SB_BOTTOM: g_scroll_offset=max_offset; break;
+        }
+        if(g_scroll_offset<0) g_scroll_offset=0; if(g_scroll_offset>max_offset) g_scroll_offset=max_offset;
+        si.fMask=SIF_POS; si.nPos=g_scroll_offset; SetScrollInfo(g_content,SB_VERT,&si,TRUE);
+        InvalidateRect(g_content,NULL,TRUE); return 0;
+    }
+    case WM_MOUSEWHEEL: {
+        int delta=GET_WHEEL_DELTA_WPARAM(wp); g_scroll_offset -= delta/WHEEL_DELTA*3;
+        if(g_scroll_offset<0) g_scroll_offset=0;
+        InvalidateRect(g_content,NULL,TRUE); return 0;
+    }
+    case WM_TIMER: {
+        if(wp==1) { double usage; if(get_cpu_utilization(&usage)) {
+            wchar_t value[64]; swprintf_s(value,64,L"%.1f%%",usage); set_row(L"CPU utilization",value);
+            InvalidateRect(g_content,NULL,FALSE);
+        }} return 0;
+    }
     case WM_COMMAND:
-        if(LOWORD(wp)==ID_REFRESH) { collect_system(); InvalidateRect(g_content,NULL,TRUE); }
+        if(LOWORD(wp)==ID_REFRESH) { g_scroll_offset=0; collect_system(); InvalidateRect(g_content,NULL,TRUE); }
         else if(LOWORD(wp)==ID_EXPORT) export_report();
         else if((LOWORD(wp)>=ID_OVERVIEW && LOWORD(wp)<=ID_OS) || (LOWORD(wp)>=ID_BOARD && LOWORD(wp)<=ID_DEVICES)) {
-            g_page=(int)LOWORD(wp); InvalidateRect(hwnd,NULL,TRUE);
+            g_page=(int)LOWORD(wp); g_scroll_offset=0; InvalidateRect(hwnd,NULL,TRUE);
         }
         return 0;
     case WM_CTLCOLORSTATIC: {
@@ -257,7 +337,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         EndPaint(hwnd,&ps); return 0;
     }
     case WM_CLOSE: DestroyWindow(hwnd); return 0;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY: KillTimer(hwnd,1); PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
