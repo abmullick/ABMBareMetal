@@ -14,6 +14,7 @@ static DWORD high_cpu_streak, high_memory_streak;
 static MEMORYSTATUSEX last_memory;
 static BOOL have_memory;
 static double last_cpu;
+static void sample_processes(ULONGLONG system_delta);
 
 static ULONGLONG ft_value(FILETIME f) {
     ULARGE_INTEGER v; v.LowPart=f.dwLowDateTime; v.HighPart=f.dwHighDateTime; return v.QuadPart;
