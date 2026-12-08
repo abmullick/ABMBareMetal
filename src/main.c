@@ -214,7 +214,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 int include = g_page == ID_OVERVIEW ||
                     (g_page == ID_CPU && (wcsstr(g_rows[i].key,L"Processor") || wcsstr(g_rows[i].key,L"architecture") || wcsstr(g_rows[i].key,L"processors"))) ||
                     (g_page == ID_MEMORY && (wcsstr(g_rows[i].key,L"memory") || wcsstr(g_rows[i].key,L"Memory"))) ||
-                    (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display"))) ||
+                    (g_page == ID_DISPLAY && (wcsstr(g_rows[i].key,L"Graphics") || wcsstr(g_rows[i].key,L"display") || wcsstr(g_rows[i].key,L"Display") || wcsstr(g_rows[i].key,L"Video controller"))) ||
                     (g_page == ID_STORAGE && (wcsstr(g_rows[i].key,L"Drive") || wcsstr(g_rows[i].key,L"Physical disk"))) ||
                     (g_page == ID_BOARD && (wcsstr(g_rows[i].key,L"Baseboard") || wcsstr(g_rows[i].key,L"BIOS") || wcsstr(g_rows[i].key,L"Motherboard"))) ||
                     (g_page == ID_NETWORK && wcsstr(g_rows[i].key,L"Network adapter")) ||
