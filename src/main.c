@@ -40,13 +40,13 @@ static COLORREF C_MUTED = RGB(145, 159, 180);
 static COLORREF C_ACCENT = RGB(74, 153, 255);
 
 typedef struct { wchar_t key[128]; wchar_t value[512]; } InfoRow;
-static InfoRow g_rows[512];
+static InfoRow g_rows[1024];
 static int g_row_count;
 static int g_page = ID_OVERVIEW;
 static int g_scroll_offset = 0;
 
 static void add_row(const wchar_t *key, const wchar_t *value) {
-    if (g_row_count >= 512) return;
+    if (g_row_count >= 1024) return;
     wcsncpy_s(g_rows[g_row_count].key, 128, key, _TRUNCATE);
     wcsncpy_s(g_rows[g_row_count].value, 512, value && *value ? value : L"Not available", _TRUNCATE);
     g_row_count++;
