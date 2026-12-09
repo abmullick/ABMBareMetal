@@ -81,7 +81,11 @@ public partial class MainWindow : Window
             }
 
             report.AppendLine();
-            report.AppendLine("SYSTEM INVENTORY");\n            foreach (var row in _provider.CollectSystemInventory())\n                report.AppendLine($"{row.Category}: {row.Value}");\n            report.AppendLine();\n            report.AppendLine("OPTIMIZATION ADVISOR");
+            report.AppendLine("SYSTEM INVENTORY");
+            foreach (var row in _provider.CollectSystemInventory())
+                report.AppendLine($"{row.Category}: {row.Value}");
+            report.AppendLine();
+            report.AppendLine("OPTIMIZATION ADVISOR");
             foreach (var row in _provider.CollectAdvisorReport())
                 report.AppendLine($"{row.Category}: {row.Value}");
             report.AppendLine();
@@ -140,7 +144,9 @@ public partial class MainWindow : Window
     private void ApplyConfirmed(string title, string description, Func<uint> action)
     {
         var answer = MessageBox.Show(
-            $"{description}\n\nThe app will save the original setting for restoration during this session. Continue?",
+            $"{description}
+
+The app will save the original setting for restoration during this session. Continue?",
             title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes) return;
         try
