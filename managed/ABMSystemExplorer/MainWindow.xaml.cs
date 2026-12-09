@@ -18,6 +18,15 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Size the initial window to the usable desktop area, including taskbar/DPI work area.
+        // Keep the full interface reachable on smaller laptop displays.
+        var workArea = SystemParameters.WorkArea;
+        MinWidth = 760;
+        MinHeight = 540;
+        Width = Math.Min(1480, Math.Max(MinWidth, workArea.Width - 32));
+        Height = Math.Min(900, Math.Max(MinHeight, workArea.Height - 32));
+
         _timer.Tick += async (_, _) => await RefreshAsync();
         _advisorTimer.Tick += async (_, _) =>
         {
