@@ -1,0 +1,15 @@
+<Application x:Class="ABM.SystemExplorer.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="WindowBackground" Color="#0E121B"/>
+        <SolidColorBrush x:Key="PanelBackground" Color="#171E2B"/>
+        <SolidColorBrush x:Key="PrimaryText" Color="#E8EEF7"/>
+        <SolidColorBrush x:Key="MutedText" Color="#91A0B4"/>
+        <SolidColorBrush x:Key="Accent" Color="#4A99FF"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
+        </Style>
+    </Application.Resources>
+</Application>
