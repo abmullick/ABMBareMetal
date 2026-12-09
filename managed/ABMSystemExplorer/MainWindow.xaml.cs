@@ -37,6 +37,130 @@ public partial class MainWindow : Window
 
     private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 
+
+    private void ExportDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dialog = new SaveFileDialog
+            {
+                Title = "Save ABM System Explorer hardware diagnostics",
+                FileName = $"ABM-System-Diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
+                Filter = "Text report (*.txt)|*.txt",
+                DefaultExt = ".txt"
+            };
+            if (dialog.ShowDialog(this) != true) return;
+
+            var report = new StringBuilder();
+            report.AppendLine("ABM SYSTEM EXPLORER - HARDWARE DIAGNOSTICS");
+            report.AppendLine($"Generated: {DateTimeOffset.Now:O}");
+            report.AppendLine($"OS: {RuntimeInformation.OSDescription}");
+            report.AppendLine($"Architecture: {RuntimeInformation.OSArchitecture} / process {RuntimeInformation.ProcessArchitecture}");
+            report.AppendLine($"Logical processors: {Environment.ProcessorCount}");
+            report.AppendLine($"Telemetry provider: {_provider.Name}");
+            report.AppendLine($"Native bridge status: {_provider.NativeStatus}");
+            report.AppendLine();
+
+            if (_lastSnapshot is not null)
+            {
+                report.AppendLine("MANAGED CPU / MEMORY / PROCESS SNAPSHOT");
+                report.AppendLine($"Captured: {_lastSnapshot.CapturedAt:O}");
+                report.AppendLine($"CPU utilization: {_lastSnapshot.CpuUtilizationPercent?.ToString("F1") ?? "Unavailable"}%");
+                report.AppendLine($"Total physical memory: {_lastSnapshot.TotalPhysicalMemoryBytes?.ToString() ?? "Unavailable"} bytes");
+                report.AppendLine($"Available physical memory: {_lastSnapshot.AvailablePhysicalMemoryBytes?.ToString() ?? "Unavailable"} bytes");
+                foreach (var process in _lastSnapshot.TopProcesses)
+                    report.AppendLine($"Process: {process.Name} PID={process.ProcessId} CPU={process.CpuPercent?.ToString("F1") ?? "Sampling"}% WorkingSet={process.WorkingSetBytes}");
+                report.AppendLine();
+                report.AppendLine("NATIVE HARDWARE / GPU SENSOR ROWS");
+                foreach (var row in _lastSnapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>())
+                    report.AppendLine($"{row.Category}: {row.Value}");
+                report.AppendLine();
+                report.AppendLine("COLLECTION DIAGNOSTICS");
+                foreach (var item in _lastSnapshot.Diagnostics) report.AppendLine($"- {item}");
+            }
+
+            report.AppendLine();
+            report.AppendLine("OPTIMIZATION ADVISOR");
+            foreach (var row in _provider.CollectAdvisorReport())
+                report.AppendLine($"{row.Category}: {row.Value}");
+            report.AppendLine();
+            report.AppendLine("WINDOWS POWER PLAN");
+            foreach (var row in _provider.CollectPowerInfo())
+                report.AppendLine($"{row.Category}: {row.Value}");
+            report.AppendLine();
+            report.AppendLine("ADVANCED CPU POWER POLICY");
+            foreach (var row in _provider.CollectAdvancedPowerInfo())
+                report.AppendLine($"{row.Category}: {row.Value}");
+
+            File.WriteAllText(dialog.FileName, report.ToString(), Encoding.UTF8);
+            MessageBox.Show("Diagnostics exported. Please review the report for device identifiers before sharing it.",
+                "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not export diagnostics: {ex.Message}",
+                "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void AdvisorRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        try { _provider.SampleAdvisor(); AdvisorGrid.ItemsSource = _provider.CollectAdvisorReport(); }
+        catch (Exception ex) { StatusText.Text = $"Advisor unavailable: {ex.Message}"; }
+    }
+
+    private void RefreshPowerInfo()
+    {
+        try
+        {
+            PowerInfoGrid.ItemsSource = _provider.CollectPowerInfo();
+            AdvancedInfoGrid.ItemsSource = _provider.CollectAdvancedPowerInfo();
+        }
+        catch (Exception ex) { StatusText.Text = $"Power policy query unavailable: {ex.Message}"; }
+    }
+
+    private void ApplyConfirmed(string title, string description, Func<uint> action)
+    {
+        var answer = MessageBox.Show(
+            $"{description}\n\nThe app will save the original setting for restoration during this session. Continue?",
+            title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+        try
+        {
+            uint result = action();
+            if (result == 0)
+                MessageBox.Show($"{title} applied successfully.", "ABM System Explorer",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            else
+                MessageBox.Show($"{title} failed. Windows error code: {result}.",
+                    "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            RefreshPowerInfo();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"The native power interface is unavailable: {ex.Message}",
+                "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Balanced_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("Balanced power plan", "Switch the active Windows power plan to Balanced.", () => _provider.ApplyPowerProfile(0));
+    private void HighPerformance_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("High performance plan", "Switch the active Windows power plan to High performance. This may increase heat, fan noise and power consumption.", () => _provider.ApplyPowerProfile(1));
+    private void PowerSaver_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("Power saver plan", "Switch the active Windows power plan to Power saver.", () => _provider.ApplyPowerProfile(2));
+    private void RestorePower_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("Restore previous power plan", "Restore the power plan that was active before the first change in this app session.", _provider.RestorePowerProfile);
+
+    private void Responsive_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("CPU Responsive profile", "Set AC processor energy preference to performance, enable aggressive boost and unpark cores.", () => _provider.ApplyAdvancedProfile(1));
+    private void AdvancedBalanced_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("CPU Balanced profile", "Apply the balanced AC processor energy preference, boost and core-parking settings.", () => _provider.ApplyAdvancedProfile(2));
+    private void Sustained_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("Max Sustained CPU profile", "Prefer sustained AC CPU performance and unpark cores. This may increase heat and fan noise.", () => _provider.ApplyAdvancedProfile(3));
+    private void RestoreAdvanced_Click(object sender, RoutedEventArgs e) =>
+        ApplyConfirmed("Restore CPU policy", "Restore the original advanced AC CPU policy captured before the first advanced change in this app session.", _provider.RestoreAdvancedProfile);
+
     private async Task RefreshAsync()
     {
         try
