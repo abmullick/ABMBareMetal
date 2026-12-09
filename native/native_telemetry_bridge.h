@@ -24,6 +24,7 @@ ABM_BRIDGE_API unsigned int __cdecl ABM_NativeTelemetryAbiVersion(void);
 ABM_BRIDGE_API int __cdecl ABM_CollectAmdAdlxTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
 ABM_BRIDGE_API int __cdecl ABM_CollectIntelIgclTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
 
+ABM_BRIDGE_API void __cdecl ABM_SampleAdvisor(void);
 ABM_BRIDGE_API int __cdecl ABM_CollectAdvisorReport(ABM_TELEMETRY_ROW *rows, int capacity);
 ABM_BRIDGE_API int __cdecl ABM_CollectPowerInfo(ABM_TELEMETRY_ROW *rows, int capacity);
 ABM_BRIDGE_API int __cdecl ABM_CollectAdvancedPowerInfo(ABM_TELEMETRY_ROW *rows, int capacity);
