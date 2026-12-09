@@ -113,8 +113,28 @@
                     CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                     Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}"
                     BorderThickness="1" EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True">
+            <DataGrid.RowStyle>
+              <Style TargetType="{x:Type DataGridRow}">
+                <Setter Property="Background" Value="{StaticResource PanelBackground}"/>
+                <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Priority}" Value="Critical">
+                    <Setter Property="Background" Value="#512B32"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Priority}" Value="Attention">
+                    <Setter Property="Background" Value="#493B25"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Priority}" Value="Key">
+                    <Setter Property="Background" Value="#19364B"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </DataGrid.RowStyle>
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Component / property" Binding="{Binding Category}" Width="280"/>
+              <DataGridTextColumn Header="Priority" Binding="{Binding Priority}" Width="105"/>
+              <DataGridTextColumn Header="Component / property" Binding="{Binding Category}" Width="260"/>
               <DataGridTextColumn Header="Detected value" Binding="{Binding Value}" Width="*"/>
             </DataGrid.Columns>
           </DataGrid>
@@ -133,6 +153,7 @@
                     CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                     Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}">
             <DataGrid.Columns>
+              <DataGridTextColumn Header="Priority" Binding="{Binding Priority}" Width="105"/>
               <DataGridTextColumn Header="Measurement / recommendation" Binding="{Binding Category}" Width="260"/>
               <DataGridTextColumn Header="Evidence and guidance" Binding="{Binding Value}" Width="*"/>
             </DataGrid.Columns>
