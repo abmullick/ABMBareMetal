@@ -20,8 +20,10 @@
                 <TextBlock Text="Hardware intelligence. Evidence-led optimization." FontSize="25"
                            FontWeight="SemiBold" Margin="0,6,0,0"/>
             </StackPanel>
-            <Button x:Name="RefreshButton" Content="Refresh telemetry" DockPanel.Dock="Right"
-                    Padding="18,10" Margin="20,4,0,0" Click="RefreshButton_Click"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Content="Export hardware diagnostics" Padding="16,10" Margin="0,4,8,0" Click="ExportDiagnostics_Click"/>
+              <Button x:Name="RefreshButton" Content="Refresh telemetry" Padding="18,10" Margin="0,4,0,0" Click="RefreshButton_Click"/>
+            </StackPanel>
         </DockPanel>
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,18">
             <Border Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18" Margin="0,0,12,0">
@@ -73,7 +75,7 @@
                             <DataGridTextColumn Header="Detected value" Binding="{Binding Value}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Grid.Row="2" Text="Read-only collection · Unsupported values remain unavailable. AMD/Intel vendor sensors are not yet implemented."
+                    <TextBlock Grid.Row="2" Text="Read-only collection · AMD ADLX and Intel IGCL values appear when supported by the installed driver and hardware."
                                TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,10,0,0"/>
                 </Grid>
             </Border>
