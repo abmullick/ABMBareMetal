@@ -118,7 +118,7 @@ public partial class MainWindow : Window
         try
         {
             SystemViewStatus.Text = "Querying Windows hardware and operating-system inventory…";
-            SystemInventoryGrid.ItemsSource = _provider.CollectSystemInventory();
+            SystemInventoryGrid.ItemsSource = Prioritize(_provider.CollectSystemInventory(), advisor: false);
             SystemViewStatus.Text = $"Read-only WMI inventory · {SystemInventoryGrid.Items.Count} properties · " +
                                     $"Captured {DateTime.Now:T}. Some fields are hidden by firmware or Windows on certain devices.";
         }
@@ -130,7 +130,7 @@ public partial class MainWindow : Window
 
     private void AdvisorRefresh_Click(object sender, RoutedEventArgs e)
     {
-        try { _provider.SampleAdvisor(); AdvisorGrid.ItemsSource = _provider.CollectAdvisorReport(); }
+        try { _provider.SampleAdvisor(); AdvisorGrid.ItemsSource = Prioritize(_provider.CollectAdvisorReport(), advisor: true); }
         catch (Exception ex) { StatusText.Text = $"Advisor unavailable: {ex.Message}"; }
     }
 
@@ -193,6 +193,40 @@ public partial class MainWindow : Window
     private void RestoreAdvanced_Click(object sender, RoutedEventArgs e) =>
         ApplyConfirmed("Restore CPU policy", "Restore the original advanced AC CPU policy captured before the first advanced change in this app session.", _provider.RestoreAdvancedProfile);
 
+
+    // Put actionable signals before reference data. The source measurements are never altered.
+    private static IReadOnlyList<PrioritizedRow> Prioritize(
+        IReadOnlyList<NativeTelemetryRow> rows, bool advisor)
+    {
+        static int Score(string text, bool isAdvisor)
+        {
+            string value = text.ToLowerInvariant();
+            int score = 0;
+            if (isAdvisor)
+            {
+                if (new[] { "critical", "overheating", "thermal limit", "throttl", "error", "failed" }.Any(value.Contains)) score += 100;
+                if (new[] { "warning", "high usage", "high temperature", "low memory", "bottleneck", "attention" }.Any(value.Contains)) score += 70;
+                if (new[] { "recommend", "action", "risk", "performance" }.Any(value.Contains)) score += 35;
+            }
+            if (new[] { "cpu", "processor", "gpu", "memory", "temperature", "thermal", "throttl" }.Any(value.Contains)) score += 30;
+            if (new[] { "system", "model", "motherboard", "bios", "operating system", "windows" }.Any(value.Contains)) score += 20;
+            if (new[] { "storage", "disk", "drive", "network" }.Any(value.Contains)) score += 10;
+            return score;
+        }
+
+        return rows.Select(row =>
+            {
+                int score = Score(row.Category + " " + row.Value, advisor);
+                string priority = score >= 100 ? "Critical" : score >= 70 ? "Attention" : score >= 30 ? "Key" : "Detail";
+                return new PrioritizedRow(priority, row.Category, row.Value, score);
+            })
+            .OrderByDescending(row => row.Score)
+            .ThenBy(row => row.Category, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private sealed record PrioritizedRow(string Priority, string Category, string Value, int Score);
+
     private async Task RefreshAsync()
     {
         try
@@ -214,7 +248,7 @@ public partial class MainWindow : Window
             ProviderValue.Text = _provider.NativeStatus;
             NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();
             if (_provider.NativeStatus.StartsWith("Native bridge active", StringComparison.Ordinal))
-                AdvisorGrid.ItemsSource = await Task.Run(() => _provider.CollectAdvisorReport());
+                AdvisorGrid.ItemsSource = Prioritize(await Task.Run(() => _provider.CollectAdvisorReport()), advisor: true);
             StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
                               $"{snapshot.Diagnostics.Count} diagnostic notes";
         }
