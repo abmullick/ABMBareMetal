@@ -73,7 +73,7 @@ The CI workflow proves that the x64 native bridge and WPF application compile. I
 4. Check the Dashboard for the AMD/Intel/NVIDIA rows that the installed drivers expose.
 5. Open **Optimization Advisor** and **Power Tuning**. Power controls are opt-in and require confirmation; do not apply a profile unless you intend to change the active Windows policy.
 6. Use **Export hardware diagnostics** and inspect the text report before sharing it. The report may contain hardware model, adapter, drive and process details; redact anything you do not want to disclose.
-7. For a direct native-provider test, open 64-bit PowerShell in the extracted artifact folder and run `powershell -ExecutionPolicy Bypass -File .\\Test-HardwareTelemetry.ps1`. The script exercises the native ABI, DXGI/storage collectors, PDH/NVML/ADLX/IGCL telemetry, advisor sampling and read-only power-policy queries. It does not apply any tuning profile. It writes a timestamped report in the current folder.
+7. For a direct native-provider test, open 64-bit PowerShell in the extracted artifact folder and run `powershell -ExecutionPolicy Bypass -File .\Test-HardwareTelemetry.ps1`. The script exercises the native ABI, DXGI/storage collectors, PDH/NVML/ADLX/IGCL telemetry, advisor sampling and read-only power-policy queries. It does not apply any tuning profile. It writes a timestamped report in the current folder.
 
 A successful CI build is not a hardware runtime test. The diagnostic export is the validation handoff for a PC that the developer cannot physically access.
 
