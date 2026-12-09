@@ -142,12 +142,38 @@
       </TabItem>
       <TabItem Header="Optimization Advisor">
         <DockPanel Margin="18">
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,14">
-            <StackPanel>
-              <TextBlock Text="OPTIMIZATION ADVISOR" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
-              <TextBlock Text="Live evidence-led assessment" FontSize="23" FontWeight="SemiBold" Margin="0,5,0,0"/>
-            </StackPanel>
-            <Button Content="Sample now" Click="AdvisorRefresh_Click" Padding="16,8" Margin="18,8,0,0"/>
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <DockPanel LastChildFill="False">
+              <StackPanel>
+                <TextBlock Text="OPTIMIZATION ADVISOR" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="Understand. Decide. Apply. Restore." FontSize="23" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                <TextBlock Text="Review the evidence, choose a supported optimization and confirm before Windows settings are changed."
+                           Foreground="{StaticResource MutedText}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+              <Button Content="Reassess system" Click="AdvisorRefresh_Click" Padding="16,9" Margin="18,8,0,0"/>
+            </DockPanel>
+            <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="AVAILABLE ACTIONS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="Choose based on the advisor findings. Each action displays a confirmation and can be reversed during this app session."
+                           Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,12"/>
+                <WrapPanel>
+                  <Button Content="Apply responsive CPU profile" Click="AdvisorResponsive_Click"
+                          Padding="15,10" Margin="0,0,9,7" Background="#123A58" BorderBrush="{StaticResource Accent}"/>
+                  <Button Content="Apply balanced CPU profile" Click="AdvisorBalanced_Click"
+                          Padding="15,10" Margin="0,0,9,7"/>
+                  <Button Content="Apply sustained CPU profile" Click="AdvisorSustained_Click"
+                          Padding="15,10" Margin="0,0,9,7"/>
+                  <Button Content="Restore original CPU policy" Click="AdvisorRestoreCpu_Click"
+                          Padding="15,10" Margin="0,0,9,7"/>
+                  <Button Content="Restore original power plan" Click="AdvisorRestorePower_Click"
+                          Padding="15,10" Margin="0,0,0,7"/>
+                </WrapPanel>
+                <TextBlock Text="Safety: these actions change supported Windows power settings only. They do not overclock, change voltage, edit the registry or modify firmware."
+                           Foreground="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
           <DataGrid x:Name="AdvisorGrid" AutoGenerateColumns="False" IsReadOnly="True"
                     CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
