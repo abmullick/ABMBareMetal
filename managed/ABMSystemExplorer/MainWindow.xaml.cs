@@ -130,7 +130,13 @@ public partial class MainWindow : Window
 
     private void AdvisorRefresh_Click(object sender, RoutedEventArgs e)
     {
-        try { _provider.SampleAdvisor(); AdvisorGrid.ItemsSource = Prioritize(_provider.CollectAdvisorReport(), advisor: true); }
+        try
+        {
+            _provider.SampleAdvisor();
+            var rows = _provider.CollectAdvisorReport();
+            AdvisorGrid.ItemsSource = Prioritize(rows, advisor: true);
+            UpdateRecommendation(rows);
+        }
         catch (Exception ex) { StatusText.Text = $"Advisor unavailable: {ex.Message}"; }
     }
 
@@ -201,6 +207,52 @@ public partial class MainWindow : Window
         ApplyConfirmed("Restore CPU policy", "Restore the original advanced AC CPU policy captured before the first advanced change in this app session.", _provider.RestoreAdvancedProfile);
 
 
+    private enum RecommendedAction { None, BalancedCpu, ResponsiveCpu }
+    private RecommendedAction _recommendedAction;
+
+    private void UpdateRecommendation(IReadOnlyList<NativeTelemetryRow> rows)
+    {
+        string evidence = string.Join(" ", rows.Select(r => r.Category + " " + r.Value)).ToLowerInvariant();
+        _recommendedAction = RecommendedAction.None;
+        if (new[] { "overheating", "thermal limit", "thermal throttling", "temperature critical", "cpu throttling" }.Any(evidence.Contains))
+        {
+            _recommendedAction = RecommendedAction.BalancedCpu;
+            RecommendationTitle.Text = "Reduce aggressive CPU power behaviour";
+            RecommendationReason.Text = "The advisor reports a thermal or throttling concern. A balanced CPU policy is the conservative supported response; it may reduce peak boost behaviour.";
+            RecommendationImpact.Text = "Expected trade-off: potentially lower heat and fan activity, with some loss of peak performance. Confirm before applying.";
+        }
+        else if (new[] { "performance limited", "low performance preference", "boost disabled", "processor boost is disabled", "cpu responsiveness" }.Any(evidence.Contains))
+        {
+            _recommendedAction = RecommendedAction.ResponsiveCpu;
+            RecommendationTitle.Text = "Prioritise CPU responsiveness";
+            RecommendationReason.Text = "The advisor indicates a processor performance-policy constraint. The responsive profile raises AC performance preference and enables aggressive boost.";
+            RecommendationImpact.Text = "Expected trade-off: faster response under load, with potentially higher power use, heat and fan noise.";
+        }
+        else
+        {
+            RecommendationTitle.Text = "No change recommended";
+            RecommendationReason.Text = "The current advisor findings do not establish a clear, safe power-policy action. Review the evidence below; ABM will not guess or change settings without a supported reason.";
+            RecommendationImpact.Text = "No settings will be changed.";
+        }
+        ApplyRecommendationButton.IsEnabled = _recommendedAction != RecommendedAction.None;
+        ApplyRecommendationButton.Content = _recommendedAction == RecommendedAction.BalancedCpu
+            ? "Apply balanced CPU policy" : _recommendedAction == RecommendedAction.ResponsiveCpu
+                ? "Apply responsive CPU policy" : "No action available";
+    }
+
+    private void ApplyRecommendation_Click(object sender, RoutedEventArgs e)
+    {
+        switch (_recommendedAction)
+        {
+            case RecommendedAction.BalancedCpu:
+                AdvancedBalanced_Click(sender, e);
+                break;
+            case RecommendedAction.ResponsiveCpu:
+                Responsive_Click(sender, e);
+                break;
+        }
+    }
+
     // Put actionable signals before reference data. The source measurements are never altered.
     private static IReadOnlyList<PrioritizedRow> Prioritize(
         IReadOnlyList<NativeTelemetryRow> rows, bool advisor)
@@ -255,7 +307,11 @@ public partial class MainWindow : Window
             ProviderValue.Text = _provider.NativeStatus;
             NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();
             if (_provider.NativeStatus.StartsWith("Native bridge active", StringComparison.Ordinal))
-                AdvisorGrid.ItemsSource = Prioritize(await Task.Run(() => _provider.CollectAdvisorReport()), advisor: true);
+            {
+                var advisorRows = await Task.Run(() => _provider.CollectAdvisorReport());
+                AdvisorGrid.ItemsSource = Prioritize(advisorRows, advisor: true);
+                UpdateRecommendation(advisorRows);
+            }
             StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
                               $"{snapshot.Diagnostics.Count} diagnostic notes";
         }
