@@ -36,6 +36,7 @@ public partial class MainWindow : Window
             ProcessesGrid.ItemsSource = snapshot.TopProcesses.Select(p => new
             {
                 p.Name, p.ProcessId,
+                CpuDisplay = p.CpuPercent is double processCpu ? $"{processCpu:F1}%" : "Sampling…",
                 WorkingSetDisplay = $"{p.WorkingSetBytes / 1024d / 1024:F0} MB"
             }).ToArray();
             StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
