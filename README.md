@@ -27,7 +27,9 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - Hardware-aware Optimization Advisor with rolling 30-second CPU sampling, measured physical-memory pressure, commit-charge monitoring and volume free-space checks
 - Process-level attribution: top five CPU-consuming and memory-consuming processes, plus top five process I/O transfer rates (read/write MB/s), PID and working-set size\n- Physical-disk telemetry through Windows PDH counters: active time, average transfer latency, queue length and read/write throughput; storage contention is flagged only when multiple indicators agree
 - CPU saturation recommendations identify a consistently dominant process where measurable, otherwise flag distributed or transient load; inaccessible protected processes may be omitted
-- GPU engine activity through Windows GPU Engine performance counters and per-adapter local/non-local video-memory budget usage through DXGI\n- GPU memory-pressure recommendations distinguish dynamic memory budgets from physical VRAM capacity; no blanket Windows-service disabling
+- GPU engine activity through Windows GPU Engine performance counters and per-adapter local/non-local video-memory budget usage through DXGI
+- CPU current-frequency snapshots through Windows processor power information; frequency is not treated as proof of thermal throttling
+- Explicit reporting when universal CPU package temperature and throttle-reason telemetry are unavailable; no misleading ACPI thermal-zone readings\n- GPU memory-pressure recommendations distinguish dynamic memory budgets from physical VRAM capacity; no blanket Windows-service disabling
 - Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
 - Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
@@ -55,6 +57,7 @@ Hardware inventory remains read-only. The optional Performance tuning page can s
 
 ## Planned modules
 
+- Trustworthy CPU package temperature and thermal throttle-reason telemetry where vendor/platform interfaces expose them (planned)
 - GPU temperature, clock and per-process GPU attribution through vendor-specific or ETW interfaces (planned)
 - SMART health, NVMe health logs and drive temperatures where supported\n- Partition layout and detailed storage topology
 - Network adapters, IP configuration and link status
