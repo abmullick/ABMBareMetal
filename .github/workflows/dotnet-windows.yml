@@ -1,0 +1,24 @@
+name: .NET Windows desktop build
+
+on:
+  push:
+    paths:
+      - 'managed/**'
+      - '.github/workflows/dotnet-windows.yml'
+  pull_request:
+    paths:
+      - 'managed/**'
+      - '.github/workflows/dotnet-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-wpf:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build WPF application
+        run: dotnet build managed/ABMSystemExplorer/ABMSystemExplorer.csproj --configuration Release
