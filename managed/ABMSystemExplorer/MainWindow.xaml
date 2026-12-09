@@ -47,6 +47,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="*"/>
                             <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="75"/>
+                            <DataGridTextColumn Header="CPU (system share)" Binding="{Binding CpuDisplay}" Width="145"/>
                             <DataGridTextColumn Header="Working set" Binding="{Binding WorkingSetDisplay}" Width="130"/>
                         </DataGrid.Columns>
                     </DataGrid>
