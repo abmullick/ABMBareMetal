@@ -22,6 +22,84 @@ static BOOL g_query_ready;
 static BOOL g_engine_valid;
 static double g_engine_sum, g_engine_max;
 static wchar_t g_engine_name[160];
+
+#define GPU_PROCESS_LIMIT 5
+typedef struct { DWORD pid; double activity; wchar_t name[MAX_PATH]; } GpuProcessUsage;
+static GpuProcessUsage g_gpu_processes[GPU_PROCESS_LIMIT];
+static unsigned int g_gpu_process_count;
+static BOOL g_gpu_process_valid;
+static DWORD parse_gpu_pid(const wchar_t *instance) {
+    const wchar_t *p = wcsstr(instance, L"pid_");
+    if (!p) return 0;
+    p += 4;
+    if (*p < L'0' || *p > L'9') return 0;
+    unsigned long value = 0;
+    while (*p >= L'0' && *p <= L'9') {
+        value = value * 10 + (unsigned long)(*p - L'0');
+        if (value > 0xFFFFFFFFUL) return 0;
+        ++p;
+    }
+    return (DWORD)value;
+}
+static void gpu_process_name(DWORD pid, wchar_t *out, DWORD cch) {
+    out[0] = 0;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (h) {
+        DWORD n = cch;
+        if (!QueryFullProcessImageNameW(h, 0, out, &n)) out[0] = 0;
+        CloseHandle(h);
+    }
+    if (!out[0]) swprintf_s(out, cch, L"PID %lu (name unavailable)", (unsigned long)pid);
+    else {
+        wchar_t *base = wcsrchr(out, L'\\');
+        if (base && base[1]) memmove(out, base + 1, (wcslen(base + 1) + 1) * sizeof(wchar_t));
+    }
+}
+static void sample_gpu_processes(PDH_HCOUNTER counter) {
+    GpuProcessUsage all[128]; unsigned int used = 0;
+    ZeroMemory(all, sizeof(all));
+    g_gpu_process_count = 0; g_gpu_process_valid = FALSE;
+    ZeroMemory(g_gpu_processes, sizeof(g_gpu_processes));
+    DWORD bytes = 0, count = 0;
+    PDH_STATUS st = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &bytes, &count, NULL);
+    if (st != PDH_MORE_DATA || !bytes) return;
+    BYTE *buffer = (BYTE *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, bytes);
+    if (!buffer) return;
+    st = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &bytes, &count,
+                                      (PDH_FMT_COUNTERVALUE_ITEM_W *)buffer);
+    if (st == ERROR_SUCCESS) {
+        PDH_FMT_COUNTERVALUE_ITEM_W *items = (PDH_FMT_COUNTERVALUE_ITEM_W *)buffer;
+        for (DWORD i = 0; i < count; ++i) {
+            if (items[i].FmtValue.CStatus != PDH_CSTATUS_VALID_DATA &&
+                items[i].FmtValue.CStatus != PDH_CSTATUS_NEW_DATA) continue;
+            DWORD pid = parse_gpu_pid(items[i].szName);
+            if (!pid) continue;
+            double value = items[i].FmtValue.doubleValue;
+            if (value < 0.0) continue;
+            unsigned int slot;
+            for (slot = 0; slot < used; ++slot) if (all[slot].pid == pid) break;
+            if (slot == used) {
+                if (used >= 128) continue;
+                all[slot].pid = pid;
+                gpu_process_name(pid, all[slot].name, MAX_PATH);
+                ++used;
+            }
+            all[slot].activity += value;
+        }
+    }
+    HeapFree(GetProcessHeap(), 0, buffer);
+    for (unsigned int i = 0; i < used; ++i) {
+        for (unsigned int j = i + 1; j < used; ++j) {
+            if (all[j].activity > all[i].activity) {
+                GpuProcessUsage tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+            }
+        }
+    }
+    g_gpu_process_count = used < GPU_PROCESS_LIMIT ? used : GPU_PROCESS_LIMIT;
+    for (unsigned int i = 0; i < g_gpu_process_count; ++i) g_gpu_processes[i] = all[i];
+    g_gpu_process_valid = used > 0;
+}
+
 static BOOL g_memory_valid;
 static BOOL g_memory_pressure;
 static unsigned int g_adapter_count;
@@ -68,6 +146,7 @@ static void sample_engines(void) {
         }
     }
     HeapFree(GetProcessHeap(),0,buffer);
+    sample_gpu_processes(g_engine_counter);
 }
 static void sample_memory(void) {
     IDXGIFactory1 *factory=NULL;
@@ -115,6 +194,14 @@ void gpu_telemetry_report(GpuTelemetryAddRow add) {
             g_engine_max,g_engine_name,g_engine_sum);
         emit(add,L"GPU engine activity",value);
     } else emit(add,L"GPU engine activity",L"Unavailable: GPU Engine performance counters are not exposed by this driver");
+    if(g_gpu_process_valid) {
+        for(unsigned int i=0;i<g_gpu_process_count;i++) {
+            swprintf_s(key,96,L"Top GPU process %u",i+1);
+            swprintf_s(value,256,L"%s (PID %lu): %.1f%% summed engine activity",g_gpu_processes[i].name,(unsigned long)g_gpu_processes[i].pid,g_gpu_processes[i].activity);
+            emit(add,key,value);
+        }
+        emit(add,L"GPU process attribution note",L"Engine percentages are summed across engines and can exceed 100%; they are not VRAM usage or a single-GPU utilization percentage");
+    } else emit(add,L"GPU process attribution",L"Unavailable: GPU Engine counters did not expose parseable per-process instances or process access was unavailable");
     if(!g_memory_valid) emit(add,L"GPU video memory telemetry",L"Unavailable: DXGI video-memory budget query is not supported by this adapter/driver");
     for(unsigned int i=0;i<g_adapter_count;i++) {
         swprintf_s(key,96,L"GPU local memory %u",i+1);
