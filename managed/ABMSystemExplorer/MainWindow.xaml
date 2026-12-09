@@ -18,7 +18,7 @@
         <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,22">
             <StackPanel>
                 <TextBlock Text="ABM SYSTEM EXPLORER" FontSize="12" FontWeight="Bold"
-                           Foreground="{StaticResource Accent}" CharacterSpacing="90"/>
+                           Foreground="{StaticResource Accent}"/>
                 <TextBlock Text="Hardware intelligence. Evidence-led optimization." FontSize="26"
                            FontWeight="SemiBold" Margin="0,7,0,0"/>
                 <TextBlock Text="Live system telemetry and hardware diagnostics" FontSize="13"
@@ -100,7 +100,7 @@
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
             <DockPanel LastChildFill="False">
               <StackPanel>
-                <TextBlock Text="SYSTEM INVENTORY" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}" CharacterSpacing="90"/>
+                <TextBlock Text="SYSTEM INVENTORY" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
                 <TextBlock Text="A detailed read-only view of your computer" FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0"/>
               </StackPanel>
               <Button DockPanel.Dock="Right" Content="Refresh system inventory" Click="RefreshSystemView_Click"
@@ -124,7 +124,7 @@
         <DockPanel Margin="18">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,14">
             <StackPanel>
-              <TextBlock Text="OPTIMIZATION ADVISOR" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}" CharacterSpacing="90"/>
+              <TextBlock Text="OPTIMIZATION ADVISOR" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
               <TextBlock Text="Live evidence-led assessment" FontSize="23" FontWeight="SemiBold" Margin="0,5,0,0"/>
             </StackPanel>
             <Button Content="Sample now" Click="AdvisorRefresh_Click" Padding="16,8" Margin="18,8,0,0"/>
@@ -142,7 +142,7 @@
       <TabItem Header="Power Tuning">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{StaticResource WindowBackground}">
           <StackPanel Margin="22" MaxWidth="1000">
-            <TextBlock Text="POWER TUNING" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}" CharacterSpacing="90"/>
+            <TextBlock Text="POWER TUNING" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
             <TextBlock Text="Windows power plan" FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0"/>
             <TextBlock Text="Changes the active Windows power plan. The original plan is retained for restoration during this app session."
                        TextWrapping="Wrap" Margin="0,7,0,14" Foreground="{StaticResource MutedText}"/>
