@@ -1,6 +1,6 @@
 # ABM System Explorer
 
-A native Windows 11 system-inventory and safe performance-tuning utility written in C using the Win32 API.
+A Windows 11 system-inventory and safe performance-tuning utility. The existing native C/Win32 application remains intact while a hybrid C#/.NET desktop architecture is introduced alongside it.
 
 ## Current implementation
 
@@ -34,6 +34,26 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
 - Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
+## Hybrid .NET desktop (migration in progress)
+
+A new WPF desktop project is being introduced under `managed/ABMSystemExplorer` using .NET 10 for Windows. This is an incremental migration: the existing C/Win32 executable and its inventory, tuning and advisor modules remain available and are not replaced by this initial shell.
+
+The managed application currently includes:
+- A dark WPF dashboard and a provider-neutral telemetry contract
+- A baseline Win32 provider using `GetSystemTimes` and `GlobalMemoryStatusEx`
+- Top processes by working-set size (protected or exited processes may be omitted)
+- Explicit unavailable states for generic CPU package temperature
+- A vendor-provider capability boundary for NVIDIA NVML, AMD ADLX and Intel IGCL
+
+The next migration stages will move existing inventory and advisor capabilities behind the shared provider contracts, then add vendor providers using their official SDK interfaces. The initial managed shell does not yet replace the existing native feature set or provide AMD/Intel sensor readings.
+
+Build the managed desktop application on Windows with:
+```powershell
+dotnet build managed/ABMSystemExplorer/ABMSystemExplorer.csproj --configuration Release
+```
+
+A dedicated Windows GitHub Actions workflow builds the WPF project.
+
 ## Build
 
 Requirements:
@@ -59,7 +79,7 @@ Hardware inventory remains read-only. The optional Performance tuning page can s
 ## Planned modules
 
 - Trustworthy CPU package temperature and thermal throttle-reason telemetry where vendor/platform interfaces expose them (planned)
-- AMD/Intel vendor sensor telemetry and per-process GPU attribution through vendor-specific or ETW interfaces (planned)
+- AMD/Intel vendor sensor telemetry through their official provider SDKs (planned)
 - SMART health, NVMe health logs and drive temperatures where supported\n- Partition layout and detailed storage topology
 - Network adapters, IP configuration and link status
 - USB, audio, Bluetooth and peripheral enumeration
