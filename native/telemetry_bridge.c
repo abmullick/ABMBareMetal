@@ -10,6 +10,7 @@
 #include "../src/performance_advisor.h"
 #include "../src/performance_tuning.h"
 #include "../src/advanced_tuning.h"
+#include "../src/wmi_inventory.h"
 
 #define ABM_ROW_LIMIT 256
 static ABM_TELEMETRY_ROW *g_rows;
@@ -36,6 +37,14 @@ int __cdecl ABM_CollectHardwareInventory(ABM_TELEMETRY_ROW *rows, int capacity) 
     if (!begin_collection(rows, capacity)) return 0;
     collect_gpu_info(append_row);
     collect_storage_info(append_row);
+    g_rows = NULL;
+    g_capacity = 0;
+    return g_count;
+}
+
+int __cdecl ABM_CollectSystemInventory(ABM_TELEMETRY_ROW *rows, int capacity) {
+    if (!begin_collection(rows, capacity)) return 0;
+    collect_wmi_inventory(append_row);
     g_rows = NULL;
     g_capacity = 0;
     return g_count;
