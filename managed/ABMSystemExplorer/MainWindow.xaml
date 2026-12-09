@@ -32,7 +32,7 @@
             </Border>
             <Border Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18">
                 <StackPanel><TextBlock Text="TELEMETRY PROVIDER" Foreground="{StaticResource MutedText}" FontSize="11"/>
-                    <TextBlock Text="Windows / Win32" FontSize="21" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
+                    <TextBlock x:Name="ProviderValue" Text="Loading native providers…" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
             </Border>
         </UniformGrid>
         <Grid Grid.Row="2">
@@ -53,16 +53,27 @@
                     </DataGrid>
                 </DockPanel>
             </Border>
-            <Border Grid.Column="1" Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18">
-                <StackPanel>
-                    <TextBlock Text="Sensor capabilities" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
-                    <TextBlock Text="Windows system telemetry" FontWeight="SemiBold"/>
-                    <TextBlock Text="CPU and memory baseline available through documented Win32 APIs." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,5,0,16"/>
-                    <TextBlock Text="Vendor GPU sensors" FontWeight="SemiBold"/>
-                    <TextBlock Text="NVIDIA, AMD and Intel providers will be loaded independently when their supported runtime APIs are present." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,5,0,16"/>
-                    <TextBlock Text="Safety model" FontWeight="SemiBold"/>
-                    <TextBlock Text="Read-only monitoring. No automatic process termination, service disabling, registry changes, overclocking or firmware modifications." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,5,0,0"/>
-                </StackPanel>
+            <Border Grid.Column="1" Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Native GPU &amp; storage telemetry" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <DataGrid Grid.Row="1" x:Name="NativeTelemetryGrid" AutoGenerateColumns="False"
+                              IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                              Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}"
+                              GridLinesVisibility="Horizontal" BorderThickness="0"
+                              EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Hardware / metric" Binding="{Binding Category}" Width="150"/>
+                            <DataGridTextColumn Header="Detected value" Binding="{Binding Value}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="2" Text="Read-only collection · Unsupported values remain unavailable. AMD/Intel vendor sensors are not yet implemented."
+                               TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,10,0,0"/>
+                </Grid>
             </Border>
         </Grid>
         <TextBlock Grid.Row="3" x:Name="StatusText" Text="Ready" Foreground="{StaticResource MutedText}" Margin="2,14,0,0"/>
