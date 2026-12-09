@@ -11,7 +11,7 @@ public partial class MainWindow : Window
 {
     private readonly NativeTelemetryProvider _provider = new();
     private HardwareSnapshot? _lastSnapshot;
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public MainWindow()
     {
