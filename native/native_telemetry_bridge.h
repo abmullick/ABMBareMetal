@@ -22,6 +22,14 @@ ABM_BRIDGE_API int __cdecl ABM_CollectHardwareInventory(ABM_TELEMETRY_ROW *rows,
 ABM_BRIDGE_API int __cdecl ABM_CollectGpuTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
 ABM_BRIDGE_API unsigned int __cdecl ABM_NativeTelemetryAbiVersion(void);
 
+ABM_BRIDGE_API int __cdecl ABM_CollectAdvisorReport(ABM_TELEMETRY_ROW *rows, int capacity);
+ABM_BRIDGE_API int __cdecl ABM_CollectPowerInfo(ABM_TELEMETRY_ROW *rows, int capacity);
+ABM_BRIDGE_API int __cdecl ABM_CollectAdvancedPowerInfo(ABM_TELEMETRY_ROW *rows, int capacity);
+ABM_BRIDGE_API unsigned long __cdecl ABM_ApplyPowerProfile(int profile);
+ABM_BRIDGE_API unsigned long __cdecl ABM_RestorePowerProfile(void);
+ABM_BRIDGE_API unsigned long __cdecl ABM_ApplyAdvancedProfile(int profile);
+ABM_BRIDGE_API unsigned long __cdecl ABM_RestoreAdvancedProfile(void);
+
 #ifdef __cplusplus
 }
 #endif
