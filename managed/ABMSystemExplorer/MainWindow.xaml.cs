@@ -214,7 +214,7 @@ public partial class MainWindow : Window
             ProviderValue.Text = _provider.NativeStatus;
             NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();
             if (_provider.NativeStatus.StartsWith("Native bridge active", StringComparison.Ordinal))
-                AdvisorGrid.ItemsSource = _provider.CollectAdvisorReport();
+                AdvisorGrid.ItemsSource = await Task.Run(() => _provider.CollectAdvisorReport());
             StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
                               $"{snapshot.Diagnostics.Count} diagnostic notes";
         }
