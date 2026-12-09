@@ -9,7 +9,7 @@ public sealed record HardwareSnapshot(
     IReadOnlyList<SensorReading> Sensors,
     IReadOnlyList<string> Diagnostics);
 
-public sealed record ProcessUsage(int ProcessId, string Name, double CpuPercent, long WorkingSetBytes);
+public sealed record ProcessUsage(int ProcessId, string Name, double? CpuPercent, long WorkingSetBytes);
 public sealed record SensorReading(string Device, string Sensor, double? Value, string Unit, string Status, string Provider);
 
 public interface IHardwareTelemetryProvider
