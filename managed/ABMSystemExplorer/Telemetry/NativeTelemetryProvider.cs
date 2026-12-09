@@ -11,6 +11,7 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
     private const int RowCapacity = 256;
     private readonly WindowsTelemetryProvider _windows = new();
     private bool _inventoryCollected;
+    private IReadOnlyList<NativeTelemetryRow> _inventoryRows = Array.Empty<NativeTelemetryRow>();
     private bool _nativeUnavailable;
     private string _nativeStatus = "Native bridge not sampled";
 
@@ -33,10 +34,11 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
 
                 if (!_inventoryCollected)
                 {
-                    rows.AddRange(Collect(NativeMethods.CollectHardwareInventory));
+                    _inventoryRows = Collect(NativeMethods.CollectHardwareInventory);
                     _inventoryCollected = true;
                 }
 
+                rows.AddRange(_inventoryRows);
                 rows.AddRange(Collect(NativeMethods.CollectGpuTelemetry));
                 _nativeStatus = $"Native bridge active · {rows.Count} rows";
             }
