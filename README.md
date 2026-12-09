@@ -29,7 +29,7 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - CPU saturation recommendations identify a consistently dominant process where measurable, otherwise flag distributed or transient load; inaccessible protected processes may be omitted
 - GPU engine activity through Windows GPU Engine performance counters and per-adapter local/non-local video-memory budget usage through DXGI
 - CPU current-frequency snapshots through Windows processor power information; frequency is not treated as proof of thermal throttling
-- Explicit reporting when universal CPU package temperature and throttle-reason telemetry are unavailable; no misleading ACPI thermal-zone readings\n- GPU memory-pressure recommendations distinguish dynamic memory budgets from physical VRAM capacity; no blanket Windows-service disabling
+- ACPI thermal-zone readings from WMI ROOT\\WMI where firmware exposes them, explicitly labelled as zone temperatures and never as CPU package temperature\n- Explicit reporting when reliable CPU package temperature and throttle-reason telemetry are unavailable\n- GPU memory-pressure recommendations distinguish dynamic memory budgets from physical VRAM capacity; no blanket Windows-service disabling
 - Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
 - Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
