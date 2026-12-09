@@ -157,28 +157,75 @@ public partial class MainWindow : Window
         catch (Exception ex) { StatusText.Text = "Power policy query unavailable: " + ex.Message; }
     }
 
-    private void ApplyConfirmed(string title, string description, Func<uint> action)
+    private async void ApplyConfirmed(string title, string description, Func<uint> action)
     {
         var answer = MessageBox.Show(
-            $"{description}\n\nThe app will save the original setting for restoration during this session. Continue?",
+            $"{description}\n\nABM will capture the current Windows policy, apply the change, then read it again to verify what actually changed. Original settings are retained for restoration during this session. Continue?",
             title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes) return;
+
         try
         {
-            uint result = action();
-            if (result == 0)
-                MessageBox.Show($"{title} applied successfully.", "ABM System Explorer",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            else
-                MessageBox.Show($"{title} failed. Windows error code: {result}.",
+            StatusText.Text = $"Verifying baseline before {title}…";
+            var before = await Task.Run(() => ReadPowerPolicySnapshot());
+            uint result = await Task.Run(action);
+            if (result != 0)
+            {
+                MessageBox.Show($"{title} failed. Windows error code: {result}. No success is reported.",
                     "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Warning);
-            _ = RefreshPowerInfoAsync();
+                return;
+            }
+
+            await Task.Delay(350);
+            var after = await Task.Run(() => ReadPowerPolicySnapshot());
+            var changes = ComparePowerPolicy(before, after);
+            PowerInfoGrid.ItemsSource = after.power;
+            AdvancedInfoGrid.ItemsSource = after.advanced;
+
+            string verification = changes.Count == 0
+                ? "Windows returned success, but the read-back values did not show a detectable difference. The setting may already have had the requested value, or the change may not be exposed by this provider."
+                : "Verified read-back changes:\n" + string.Join("\n", changes.Take(12));
+            StatusText.Text = changes.Count == 0
+                ? $"{title}: command succeeded; no read-back difference detected."
+                : $"{title}: verified {changes.Count} policy value change(s).";
+            MessageBox.Show($"{title} command succeeded.\n\n{verification}\n\nReview the refreshed policy tables. Restore controls remain available.",
+                "ABM System Explorer", MessageBoxButton.OK,
+                changes.Count == 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"The native power interface is unavailable: {ex.Message}",
+            MessageBox.Show($"The power change or its verification failed: {ex.Message}",
                 "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+        finally
+        {
+            _ = RefreshPowerInfoAsync();
+        }
+    }
+
+    private (IReadOnlyList<NativeTelemetryRow> power, IReadOnlyList<NativeTelemetryRow> advanced)
+        ReadPowerPolicySnapshot() =>
+        (_provider.CollectPowerInfo(), _provider.CollectAdvancedPowerInfo());
+
+    private static List<string> ComparePowerPolicy(
+        (IReadOnlyList<NativeTelemetryRow> power, IReadOnlyList<NativeTelemetryRow> advanced) before,
+        (IReadOnlyList<NativeTelemetryRow> power, IReadOnlyList<NativeTelemetryRow> advanced) after)
+    {
+        var oldValues = before.power.Concat(before.advanced)
+            .GroupBy(row => row.Category, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.OrdinalIgnoreCase);
+        var newValues = after.power.Concat(after.advanced)
+            .GroupBy(row => row.Category, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.OrdinalIgnoreCase);
+
+        var changes = new List<string>();
+        foreach (var item in newValues.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!oldValues.TryGetValue(item.Key, out var previous)) continue;
+            if (!string.Equals(previous, item.Value, StringComparison.Ordinal))
+                changes.Add($"{item.Key}: {previous} → {item.Value}");
+        }
+        return changes;
     }
 
     // Advisor action shortcuts reuse the same confirmation and restore safeguards as Power Tuning.
