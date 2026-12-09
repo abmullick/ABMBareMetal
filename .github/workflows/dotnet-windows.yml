@@ -70,5 +70,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ABMSystemExplorer-hybrid-x64
-          path: managed/ABMSystemExplorer/bin/Release/net10.0-windows/**
+          path: managed/ABMSystemExplorer/bin/x64/Release/net10.0-windows/**
           if-no-files-found: error
