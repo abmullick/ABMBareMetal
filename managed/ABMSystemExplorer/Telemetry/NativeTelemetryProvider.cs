@@ -1,0 +1,111 @@
+using System.Runtime.InteropServices;
+
+namespace ABM.SystemExplorer.Telemetry;
+
+/// <summary>
+/// Combines the managed Windows baseline with the existing native DXGI, PDH,
+/// NVML and Windows storage collectors through a versioned C ABI.
+/// </summary>
+public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
+{
+    private const int RowCapacity = 256;
+    private readonly WindowsTelemetryProvider _windows = new();
+    private bool _inventoryCollected;
+    private bool _nativeUnavailable;
+    private string _nativeStatus = "Native bridge not sampled";
+
+    public string Name => "Windows / Win32 + native DXGI, PDH, NVML and storage";
+    public string NativeStatus => _nativeStatus;
+
+    public async ValueTask<HardwareSnapshot> CaptureAsync(CancellationToken cancellationToken = default)
+    {
+        var snapshot = await _windows.CaptureAsync(cancellationToken);
+        var rows = new List<NativeTelemetryRow>();
+        var diagnostics = snapshot.Diagnostics.ToList();
+
+        if (!_nativeUnavailable)
+        {
+            try
+            {
+                uint abi = NativeMethods.GetAbiVersion();
+                if (abi != 1)
+                    throw new InvalidOperationException($"Unsupported native telemetry ABI version: {abi}.");
+
+                if (!_inventoryCollected)
+                {
+                    rows.AddRange(Collect(NativeMethods.CollectHardwareInventory));
+                    _inventoryCollected = true;
+                }
+
+                rows.AddRange(Collect(NativeMethods.CollectGpuTelemetry));
+                _nativeStatus = $"Native bridge active · {rows.Count} rows";
+            }
+            catch (DllNotFoundException)
+            {
+                _nativeUnavailable = true;
+                _nativeStatus = "Native bridge unavailable · DLL not found";
+                diagnostics.Add("ABMSystemTelemetry.dll was not found. Build it with build-native-bridge.bat; managed CPU/memory telemetry remains available.");
+            }
+            catch (BadImageFormatException)
+            {
+                _nativeUnavailable = true;
+                _nativeStatus = "Native bridge architecture mismatch";
+                diagnostics.Add("The native telemetry DLL architecture does not match the managed process (the supported build is x64).");
+            }
+            catch (Exception ex) when (ex is EntryPointNotFoundException or InvalidOperationException or MarshalDirectiveException)
+            {
+                _nativeUnavailable = true;
+                _nativeStatus = "Native bridge incompatible";
+                diagnostics.Add($"Native telemetry bridge could not be used: {ex.Message}");
+            }
+        }
+        else
+        {
+            diagnostics.Add("Native telemetry bridge is unavailable; only the managed Windows baseline is active.");
+        }
+
+        return snapshot with
+        {
+            Diagnostics = diagnostics,
+            NativeRows = rows
+        };
+    }
+
+    private static IReadOnlyList<NativeTelemetryRow> Collect(Func<NativeRow[], int, int> collector)
+    {
+        var buffer = new NativeRow[RowCapacity];
+        int count = Math.Clamp(collector(buffer, buffer.Length), 0, buffer.Length);
+        var rows = new List<NativeTelemetryRow>(count);
+        for (int i = 0; i < count; i++)
+        {
+            string key = buffer[i].Key ?? string.Empty;
+            string value = buffer[i].Value ?? "Not available";
+            if (!string.IsNullOrWhiteSpace(key))
+                rows.Add(new NativeTelemetryRow(key, value));
+        }
+        return rows;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct NativeRow
+    {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string Key;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 512)]
+        public string Value;
+    }
+
+    private static class NativeMethods
+    {
+        private const string Library = "ABMSystemTelemetry.dll";
+
+        [DllImport(Library, EntryPoint = "ABM_NativeTelemetryAbiVersion", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern uint GetAbiVersion();
+
+        [DllImport(Library, EntryPoint = "ABM_CollectHardwareInventory", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int CollectHardwareInventory([Out] NativeRow[] rows, int capacity);
+
+        [DllImport(Library, EntryPoint = "ABM_CollectGpuTelemetry", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int CollectGpuTelemetry([Out] NativeRow[] rows, int capacity);
+    }
+}
