@@ -12,18 +12,27 @@ public partial class MainWindow : Window
     private readonly NativeTelemetryProvider _provider = new();
     private HardwareSnapshot? _lastSnapshot;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _advisorTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public MainWindow()
     {
         InitializeComponent();
         _timer.Tick += async (_, _) => await RefreshAsync();
+        _advisorTimer.Tick += (_, _) =>
+        {
+            if (_provider.NativeStatus.StartsWith("Native bridge active", StringComparison.Ordinal))
+            {
+                try { _provider.SampleAdvisor(); } catch { /* surfaced in the next diagnostic report */ }
+            }
+        };
         Loaded += async (_, _) =>
         {
             await RefreshAsync();
             RefreshPowerInfo();
+            _advisorTimer.Start();
             _timer.Start();
         };
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) => { _timer.Stop(); _advisorTimer.Stop(); };
     }
 
     private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
