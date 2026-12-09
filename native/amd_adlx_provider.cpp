@@ -33,7 +33,7 @@ int __cdecl ABM_CollectAmdAdlxTelemetry(ABM_TELEMETRY_ROW* rows, int capacity) {
             swprintf_s(rows[count].key, 128, L"AMD ADLX provider");
             swprintf_s(rows[count++].value, 512, L"Initialized, but GPU performance interfaces are unavailable");
         } else {
-            for (int index = gpus->Begin(); index != gpus->End() && count < capacity; ++index) {
+            for (auto index = gpus->Begin(); index != gpus->End() && count < capacity; ++index) {
                 adlx::IADLXGPUPtr gpu;
                 if (!ADLX_SUCCEEDED(gpus->At(index, &gpu)) || !gpu) continue;
                 const char* rawName = nullptr;
