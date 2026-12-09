@@ -39,7 +39,10 @@ public partial class MainWindow : Window
                 CpuDisplay = p.CpuPercent is double processCpu ? $"{processCpu:F1}%" : "Sampling…",
                 WorkingSetDisplay = $"{p.WorkingSetBytes / 1024d / 1024:F0} MB"
             }).ToArray();
-            ProviderValue.Text = _provider.NativeStatus;\n            NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();\n            StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +\n                              $"{snapshot.Diagnostics.Count} diagnostic notes";
+            ProviderValue.Text = _provider.NativeStatus;
+            NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();
+            StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
+                              $"{snapshot.Diagnostics.Count} diagnostic notes";
         }
         catch (Exception ex)
         {
