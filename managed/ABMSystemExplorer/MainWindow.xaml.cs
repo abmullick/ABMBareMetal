@@ -1,6 +1,7 @@
 using System.Windows;
 using Microsoft.Win32;
 using System.Text;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using ABM.SystemExplorer.Telemetry;
