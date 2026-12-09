@@ -19,17 +19,20 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _timer.Tick += async (_, _) => await RefreshAsync();
-        _advisorTimer.Tick += (_, _) =>
+        _advisorTimer.Tick += async (_, _) =>
         {
             if (_provider.NativeStatus.StartsWith("Native bridge active", StringComparison.Ordinal))
             {
-                try { _provider.SampleAdvisor(); } catch { /* surfaced in the next diagnostic report */ }
+                _advisorTimer.Stop();
+                try { await Task.Run(() => _provider.SampleAdvisor()); }
+                catch { /* surfaced in the next diagnostic report */ }
+                finally { _advisorTimer.Start(); }
             }
         };
         Loaded += async (_, _) =>
         {
             await RefreshAsync();
-            RefreshPowerInfo();
+            await RefreshPowerInfoAsync();
             _advisorTimer.Start();
             _timer.Start();
         };
@@ -131,14 +134,21 @@ public partial class MainWindow : Window
         catch (Exception ex) { StatusText.Text = $"Advisor unavailable: {ex.Message}"; }
     }
 
-    private void RefreshPowerInfo()
+    private async Task RefreshPowerInfoAsync()
     {
         try
         {
-            PowerInfoGrid.ItemsSource = _provider.CollectPowerInfo();
-            AdvancedInfoGrid.ItemsSource = _provider.CollectAdvancedPowerInfo();
+            StatusText.Text = "Loading Windows power policy…";
+            var result = await Task.Run(() =>
+            {
+                var power = _provider.CollectPowerInfo();
+                var advanced = _provider.CollectAdvancedPowerInfo();
+                return (power, advanced);
+            });
+            PowerInfoGrid.ItemsSource = result.power;
+            AdvancedInfoGrid.ItemsSource = result.advanced;
         }
-        catch (Exception ex) { StatusText.Text = $"Power policy query unavailable: {ex.Message}"; }
+        catch (Exception ex) { StatusText.Text = "Power policy query unavailable: " + ex.Message; }
     }
 
     private void ApplyConfirmed(string title, string description, Func<uint> action)
@@ -156,7 +166,7 @@ public partial class MainWindow : Window
             else
                 MessageBox.Show($"{title} failed. Windows error code: {result}.",
                     "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Warning);
-            RefreshPowerInfo();
+            _ = RefreshPowerInfoAsync();
         }
         catch (Exception ex)
         {
@@ -188,7 +198,8 @@ public partial class MainWindow : Window
         try
         {
             RefreshButton.IsEnabled = false;
-            var snapshot = await _provider.CaptureAsync();
+            // CaptureAsync wraps synchronous Win32 and native DLL work. Keep it off the WPF dispatcher.
+            var snapshot = await Task.Run(async () => await _provider.CaptureAsync());
             _lastSnapshot = snapshot;
             CpuValue.Text = snapshot.CpuUtilizationPercent is double cpu
                 ? $"{cpu:F1}%" : "Sampling…";
