@@ -68,6 +68,13 @@ jobs:
         run: build-native-bridge.bat
       - name: Build WPF application
         run: dotnet build managed/ABMSystemExplorer/ABMSystemExplorer.csproj --configuration Release
+      - name: Validate hardware test script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("tools/Test-HardwareTelemetry.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
       - name: Upload integrated desktop build
         uses: actions/upload-artifact@v4
         with:
