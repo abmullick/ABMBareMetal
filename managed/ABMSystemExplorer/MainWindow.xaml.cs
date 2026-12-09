@@ -1,4 +1,7 @@
 using System.Windows;
+using Microsoft.Win32;
+using System.Text;
+using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using ABM.SystemExplorer.Telemetry;
 
@@ -7,6 +10,7 @@ namespace ABM.SystemExplorer;
 public partial class MainWindow : Window
 {
     private readonly NativeTelemetryProvider _provider = new();
+    private HardwareSnapshot? _lastSnapshot;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
 
     public MainWindow()
@@ -30,6 +34,7 @@ public partial class MainWindow : Window
         {
             RefreshButton.IsEnabled = false;
             var snapshot = await _provider.CaptureAsync();
+            _lastSnapshot = snapshot;
             CpuValue.Text = snapshot.CpuUtilizationPercent is double cpu
                 ? $"{cpu:F1}%" : "Sampling…";
             MemoryValue.Text = snapshot.AvailablePhysicalMemoryBytes is ulong available
