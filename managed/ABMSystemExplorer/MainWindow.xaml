@@ -1,0 +1,69 @@
+<Window x:Class="ABM.SystemExplorer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ABM System Explorer" Height="760" Width="1180"
+        MinHeight="620" MinWidth="900" Background="{StaticResource WindowBackground}"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,22">
+            <StackPanel>
+                <TextBlock Text="ABM SYSTEM EXPLORER" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="Hardware intelligence. Evidence-led optimization." FontSize="25"
+                           FontWeight="SemiBold" Margin="0,6,0,0"/>
+            </StackPanel>
+            <Button x:Name="RefreshButton" Content="Refresh telemetry" DockPanel.Dock="Right"
+                    Padding="18,10" Margin="20,4,0,0" Click="RefreshButton_Click"/>
+        </DockPanel>
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,18">
+            <Border Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18" Margin="0,0,12,0">
+                <StackPanel><TextBlock Text="CPU UTILIZATION" Foreground="{StaticResource MutedText}" FontSize="11"/>
+                    <TextBlock x:Name="CpuValue" Text="Collecting…" FontSize="27" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
+            </Border>
+            <Border Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18" Margin="0,0,12,0">
+                <StackPanel><TextBlock Text="AVAILABLE MEMORY" Foreground="{StaticResource MutedText}" FontSize="11"/>
+                    <TextBlock x:Name="MemoryValue" Text="Collecting…" FontSize="27" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
+            </Border>
+            <Border Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18">
+                <StackPanel><TextBlock Text="TELEMETRY PROVIDER" Foreground="{StaticResource MutedText}" FontSize="11"/>
+                    <TextBlock Text="Windows / Win32" FontSize="21" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
+            </Border>
+        </UniformGrid>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18" Margin="0,0,12,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Top processes by working set" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                    <DataGrid x:Name="ProcessesGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" Background="{StaticResource PanelBackground}"
+                              Foreground="{StaticResource PrimaryText}" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="75"/>
+                            <DataGridTextColumn Header="Working set" Binding="{Binding WorkingSetDisplay}" Width="130"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="1" Background="{StaticResource PanelBackground}" CornerRadius="10" Padding="18">
+                <StackPanel>
+                    <TextBlock Text="Sensor capabilities" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                    <TextBlock Text="Windows system telemetry" FontWeight="SemiBold"/>
+                    <TextBlock Text="CPU and memory baseline available through documented Win32 APIs." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,5,0,16"/>
+                    <TextBlock Text="Vendor GPU sensors" FontWeight="SemiBold"/>
+                    <TextBlock Text="NVIDIA, AMD and Intel providers will be loaded independently when their supported runtime APIs are present." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,5,0,16"/>
+                    <TextBlock Text="Safety model" FontWeight="SemiBold"/>
+                    <TextBlock Text="Read-only monitoring. No automatic process termination, service disabling, registry changes, overclocking or firmware modifications." TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <TextBlock Grid.Row="3" x:Name="StatusText" Text="Ready" Foreground="{StaticResource MutedText}" Margin="2,14,0,0"/>
+    </Grid>
+</Window>
