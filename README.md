@@ -34,31 +34,35 @@ A Windows 11 system-inventory and safe performance-tuning utility. The existing 
 - Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
 - Advanced processor tuning modifies AC power settings only; battery/DC settings are left untouched\n- Changes require explicit confirmation; no CPU/GPU overclocking, voltage, registry or firmware modifications\n- Refresh and text-report export
 
-## Hybrid .NET desktop (migration in progress)
+## Hybrid .NET desktop (active integration)
 
 A new WPF desktop project is being introduced under `managed/ABMSystemExplorer` using .NET 10 for Windows. This is an incremental migration: the existing C/Win32 executable and its inventory, tuning and advisor modules remain available and are not replaced by this initial shell.
 
 The managed application currently includes:
-- A dark WPF dashboard and provider-neutral telemetry contracts
+- A dark WPF dashboard, optimization advisor and power-tuning pages
 - A baseline Win32 provider using `GetSystemTimes` and `GlobalMemoryStatusEx`
 - Interval-based process CPU share and working-set measurements
-- A versioned C ABI in `native/` that exposes existing native collectors to .NET without rewriting them
-- DXGI adapter/output inventory and local/non-local video-memory budget telemetry
-- PDH GPU engine activity and per-process GPU engine attribution
+- A versioned C ABI in `native/` that exposes existing native collectors to .NET
+- DXGI adapter/output inventory, GPU engine activity, per-process GPU engine attribution and video-memory budgets
 - Optional NVIDIA NVML temperature and graphics/memory clock snapshots when `nvml.dll` is available
+- AMD ADLX provider for GPU utilization, GPU/hotspot temperatures, clocks, power, fan speed and VRAM where the installed AMD driver exposes them
+- Intel IGCL provider for GPU/memory/media frequencies, GPU/global/memory temperatures and driver-reported throttle flags where supported
 - Physical-drive and mounted-volume inventory from the existing Win32 storage collector
-- Explicit unavailable states when the native DLL, driver counters or vendor sensors are unavailable
+- Existing native Optimization Advisor measurements and recommendations, sampled at one-second intervals
+- Windows power-plan switching and advanced AC CPU policies (EPP, boost and core parking), with confirmation and in-session restore
+- Hardware diagnostics text export for user-run validation
 
-The native bridge is x64 and dynamically loaded. The WPF app remains usable with managed CPU/memory telemetry if the bridge is missing. AMD ADLX and Intel IGCL vendor sensor providers are still planned; this bridge does not claim to provide them.
+The vendor providers use the official AMD ADLX and Intel IGCL SDK interfaces. The Windows build workflow checks out the public SDK source trees to compile the provider adapters; the SDK source itself is not bundled into the app. At runtime, ADLX is loaded through the AMD helper, and IGCL uses its driver-installed ControlLib runtime plus Level Zero components. Telemetry remains read-only. Missing runtime, unsupported sensors, driver limitations and unavailable values are explicitly reported.
 
-Build the integrated desktop application on Windows from an x64 Native Tools Command Prompt:
+The native bridge is x64 and dynamically loaded. The WPF app remains usable with managed CPU/memory telemetry if the bridge or vendor runtime is missing. Intel IGCL telemetry requires a supported 64-bit Intel graphics driver and its Level Zero runtime components. AMD ADLX metrics require a supported AMD GPU/driver. No AMD/Intel metrics are fabricated when hardware or drivers do not expose them.
+
+Build the integrated desktop application on Windows from an x64 Native Tools Command Prompt after checking out the AMD ADLX and Intel IGCL SDKs into `third_party/ADLX` and `third_party/IGCL`:
 ```bat
 build-native-bridge.bat
 dotnet build managed/ABMSystemExplorer/ABMSystemExplorer.csproj --configuration Release
 ```
 
-The bridge is copied beside the WPF executable when present. The dedicated Windows GitHub Actions workflow builds the native DLL first, then the WPF project.
-
+The GitHub Actions workflow checks out the SDKs, builds the native bridge, compiles the WPF project and uploads the integrated x64 desktop artifact. CI compilation does not replace runtime testing on physical AMD/Intel hardware.
 ## Build
 
 Requirements:
