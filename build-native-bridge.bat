@@ -22,7 +22,8 @@ cl /nologo /std:c11 /LD /O2 /utf-8 /W4 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEA
   /Fo:artifacts\native\x64\ ^
   /Fe:artifacts\native\x64\ABMSystemTelemetry.dll ^
   native\telemetry_bridge.c native\amd_adlx_provider.cpp native\intel_igcl_provider.cpp ^
-  third_party\ADLX\SDK\ADLXHelper\Windows\Cpp\ADLXHelper.cpp third_party\IGCL\Source\cApiWrapper.cpp ^
+  third_party\ADLX\SDK\ADLXHelper\Windows\Cpp\ADLXHelper.cpp third_party\ADLX\SDK\Platform\Windows\WinAPIs.cpp ^
+  third_party\IGCL\Source\cApiWrapper.cpp ^
   src\gpu_info.c src\storage_info.c src\gpu_telemetry.c src\gpu_vendor_telemetry.c ^
   src\performance_advisor.c src\performance_tuning.c src\advanced_tuning.c src\cpu_telemetry.c ^
   /link dxgi.lib dxguid.lib pdh.lib psapi.lib powrprof.lib ole32.lib oleaut32.lib wbemuuid.lib
