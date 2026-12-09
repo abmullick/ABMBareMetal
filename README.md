@@ -28,6 +28,7 @@ A native Windows 11 system-inventory and safe performance-tuning utility written
 - Process-level attribution: top five CPU-consuming and memory-consuming processes, plus top five process I/O transfer rates (read/write MB/s), PID and working-set size\n- Physical-disk telemetry through Windows PDH counters: active time, average transfer latency, queue length and read/write throughput; storage contention is flagged only when multiple indicators agree
 - CPU saturation recommendations identify a consistently dominant process where measurable, otherwise flag distributed or transient load; inaccessible protected processes may be omitted
 - GPU engine activity through Windows GPU Engine performance counters and per-adapter local/non-local video-memory budget usage through DXGI
+- Optional NVIDIA GPU temperature and graphics/memory clock snapshots through dynamically loaded NVML (`nvml.dll`); no NVIDIA SDK or link-time dependency is required. Readings are explicitly unavailable when the vendor library/device does not expose them, and NVML device ordering is not assumed to match DXGI adapter ordering.
 - CPU current-frequency snapshots through Windows processor power information; frequency is not treated as proof of thermal throttling
 - ACPI thermal-zone readings from WMI ROOT\\WMI where firmware exposes them, explicitly labelled as zone temperatures and never as CPU package temperature\n- Explicit reporting when reliable CPU package temperature and throttle-reason telemetry are unavailable\n- GPU memory-pressure recommendations distinguish dynamic memory budgets from physical VRAM capacity; no blanket Windows-service disabling
 - Advisor confidence notes, workload-specific guidance and recommendations-only operation; no automatic optimisation changes
@@ -58,7 +59,7 @@ Hardware inventory remains read-only. The optional Performance tuning page can s
 ## Planned modules
 
 - Trustworthy CPU package temperature and thermal throttle-reason telemetry where vendor/platform interfaces expose them (planned)
-- GPU temperature, clock and per-process GPU attribution through vendor-specific or ETW interfaces (planned)
+- AMD/Intel vendor sensor telemetry and per-process GPU attribution through vendor-specific or ETW interfaces (planned)
 - SMART health, NVMe health logs and drive temperatures where supported\n- Partition layout and detailed storage topology
 - Network adapters, IP configuration and link status
 - USB, audio, Bluetooth and peripheral enumeration
