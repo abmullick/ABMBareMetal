@@ -15,7 +15,7 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
     private bool _nativeUnavailable;
     private string _nativeStatus = "Native bridge not sampled";
 
-    public string Name => "Windows / Win32 + native DXGI, PDH, NVML and storage";
+    public string Name => "Windows / Win32 + DXGI, PDH, NVIDIA NVML, AMD ADLX, Intel IGCL and storage";
     public string NativeStatus => _nativeStatus;
 
     public async ValueTask<HardwareSnapshot> CaptureAsync(CancellationToken cancellationToken = default)
