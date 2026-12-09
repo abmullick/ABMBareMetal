@@ -10,7 +10,7 @@ if errorlevel 1 (
 )
 
 if not exist artifacts\native\x64 mkdir artifacts\native\x64
-cl /nologo /std:c11 /LD /O2 /utf-8 /W4 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0A00 /D_CRT_SECURE_NO_WARNINGS /DABM_NATIVE_BRIDGE_EXPORTS ^
+cl /nologo /std:c11 /LD /O2 /utf-8 /W4 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0A00 /D_CRT_SECURE_NO_WARNINGS /DABM_NATIVE_BRIDGE_EXPORTS /EHsc /Ithird_party\ADLX /Ithird_party\IGCL\include ^
   /Fo:artifacts\native\x64\ ^
   /Fe:artifacts\native\x64\ABMSystemTelemetry.dll ^
   native\telemetry_bridge.c src\gpu_info.c src\storage_info.c src\gpu_telemetry.c src\gpu_vendor_telemetry.c ^
