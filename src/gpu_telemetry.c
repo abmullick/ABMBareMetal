@@ -5,6 +5,15 @@
 #include <pdh.h>
 #include <wchar.h>
 #include <stdio.h>
+#ifndef PDH_MORE_DATA
+#define PDH_MORE_DATA ((PDH_STATUS)0x800007D2L)
+#endif
+#ifndef PDH_CSTATUS_VALID_DATA
+#define PDH_CSTATUS_VALID_DATA ((DWORD)0x00000000L)
+#endif
+#ifndef PDH_CSTATUS_NEW_DATA
+#define PDH_CSTATUS_NEW_DATA ((DWORD)0x00000001L)
+#endif
 #include "gpu_telemetry.h"
 
 static PDH_HQUERY g_query;
