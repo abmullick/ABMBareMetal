@@ -7,6 +7,9 @@
 #include "../src/storage_info.h"
 #include "../src/gpu_telemetry.h"
 #include "../src/gpu_vendor_telemetry.h"
+#include "../src/performance_advisor.h"
+#include "../src/performance_tuning.h"
+#include "../src/advanced_tuning.h"
 
 #define ABM_ROW_LIMIT 256
 static ABM_TELEMETRY_ROW *g_rows;
@@ -52,3 +55,30 @@ int __cdecl ABM_CollectGpuTelemetry(ABM_TELEMETRY_ROW *rows, int capacity) {
 unsigned int __cdecl ABM_NativeTelemetryAbiVersion(void) {
     return 1;
 }
+
+int __cdecl ABM_CollectAdvisorReport(ABM_TELEMETRY_ROW *rows, int capacity) {
+    if (!begin_collection(rows, capacity)) return 0;
+    advisor_sample();
+    collect_advisor_report(append_row);
+    g_rows = NULL; g_capacity = 0;
+    return g_count;
+}
+
+int __cdecl ABM_CollectPowerInfo(ABM_TELEMETRY_ROW *rows, int capacity) {
+    if (!begin_collection(rows, capacity)) return 0;
+    collect_power_info(append_row);
+    g_rows = NULL; g_capacity = 0;
+    return g_count;
+}
+
+int __cdecl ABM_CollectAdvancedPowerInfo(ABM_TELEMETRY_ROW *rows, int capacity) {
+    if (!begin_collection(rows, capacity)) return 0;
+    collect_advanced_info(append_row);
+    g_rows = NULL; g_capacity = 0;
+    return g_count;
+}
+
+unsigned long __cdecl ABM_ApplyPowerProfile(int profile) { return apply_power_profile(profile); }
+unsigned long __cdecl ABM_RestorePowerProfile(void) { return restore_power_profile(); }
+unsigned long __cdecl ABM_ApplyAdvancedProfile(int profile) { return apply_advanced_profile(profile); }
+unsigned long __cdecl ABM_RestoreAdvancedProfile(void) { return restore_advanced_profile(); }
