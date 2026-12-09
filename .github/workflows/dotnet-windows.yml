@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'managed/**'
+      - 'tools/**'
+      - 'tools/**'
       - 'native/**'
       - 'src/gpu_info.*'
       - 'src/storage_info.*'
