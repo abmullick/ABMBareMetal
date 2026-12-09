@@ -42,12 +42,21 @@ jobs:
           repository: GPUOpen-LibrariesAndSDKs/ADLX
           ref: main
           path: third_party/ADLX
+          sparse-checkout: |
+            SDK/Include
+            SDK/ADLXHelper/Windows/Cpp
+            SDK/Platform/Windows
+          sparse-checkout-cone-mode: true
       - name: Checkout Intel IGCL SDK
         uses: actions/checkout@v4
         with:
           repository: intel/drivers.gpu.control-library
           ref: master
           path: third_party/IGCL
+          sparse-checkout: |
+            include
+            Source
+          sparse-checkout-cone-mode: true
       - name: Configure MSVC
         uses: ilammy/msvc-dev-cmd@v1
         with:
