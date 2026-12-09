@@ -6,7 +6,7 @@ namespace ABM.SystemExplorer;
 
 public partial class MainWindow : Window
 {
-    private readonly IHardwareTelemetryProvider _provider = new WindowsTelemetryProvider();
+    private readonly NativeTelemetryProvider _provider = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
 
     public MainWindow()
@@ -39,8 +39,7 @@ public partial class MainWindow : Window
                 CpuDisplay = p.CpuPercent is double processCpu ? $"{processCpu:F1}%" : "Sampling…",
                 WorkingSetDisplay = $"{p.WorkingSetBytes / 1024d / 1024:F0} MB"
             }).ToArray();
-            StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
-                              $"{snapshot.Diagnostics.Count} diagnostic notes";
+            ProviderValue.Text = _provider.NativeStatus;\n            NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();\n            StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +\n                              $"{snapshot.Diagnostics.Count} diagnostic notes";
         }
         catch (Exception ex)
         {
