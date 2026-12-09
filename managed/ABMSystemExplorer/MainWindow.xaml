@@ -140,44 +140,75 @@
         </DockPanel>
       </TabItem>
       <TabItem Header="Power Tuning">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{StaticResource WindowBackground}" CanContentScroll="True">
-          <StackPanel Margin="28,24,28,32" MaxWidth="1280" HorizontalAlignment="Center">
-            <TextBlock Text="SYSTEM CONTROLS  /  POWER" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent}" />
-            <TextBlock Text="Power management" FontSize="28" FontWeight="SemiBold" Margin="0,7,0,0"/>
-            <TextBlock Text="Changes the active Windows power plan. The original plan is retained for restoration during this app session."
-                       TextWrapping="Wrap" Margin="0,7,0,14" Foreground="{StaticResource MutedText}"/>
-            <WrapPanel Margin="0,0,0,14">
-              <Button Content="Balanced" Click="Balanced_Click" Padding="16,9" Margin="0,0,8,0"/>
-              <Button Content="High performance" Click="HighPerformance_Click" Padding="16,9" Margin="0,0,8,0"/>
-              <Button Content="Power saver" Click="PowerSaver_Click" Padding="16,9" Margin="0,0,8,0"/>
-              <Button Content="Restore previous plan" Click="RestorePower_Click" Padding="16,9"/>
-            </WrapPanel>
-            <DataGrid x:Name="PowerInfoGrid" MinHeight="104" MaxHeight="260" AutoGenerateColumns="False" IsReadOnly="True"
-                      CanUserAddRows="False" Margin="0,0,0,30" Background="{StaticResource PanelBackground}" ScrollViewer.VerticalScrollBarVisibility="Auto">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Power plan state" Binding="{Binding Category}" Width="240"/>
-                <DataGridTextColumn Header="Current value" Binding="{Binding Value}" Width="*"/>
-              </DataGrid.Columns>
-            </DataGrid>
-            <TextBlock Text="Advanced CPU policy" FontSize="23" FontWeight="SemiBold"/>
-            <TextBlock Text="These profiles adjust Windows processor energy preference, boost policy and core-parking thresholds. Battery/DC policy is not changed. Availability depends on the active plan, Windows version and firmware."
-                       TextWrapping="Wrap" Margin="0,7,0,14" Foreground="{StaticResource MutedText}"/>
-            <WrapPanel Margin="0,0,0,14">
-              <Button Content="CPU Responsive" Click="Responsive_Click" Padding="16,9" Margin="0,0,8,0"/>
-              <Button Content="CPU Balanced" Click="AdvancedBalanced_Click" Padding="16,9" Margin="0,0,8,0"/>
-              <Button Content="Max Sustained CPU" Click="Sustained_Click" Padding="16,9" Margin="0,0,8,0"/>
-              <Button Content="Restore CPU policy" Click="RestoreAdvanced_Click" Padding="16,9"/>
-            </WrapPanel>
-            <DataGrid x:Name="AdvancedInfoGrid" MinHeight="150" MaxHeight="340" AutoGenerateColumns="False" IsReadOnly="True"
-                      CanUserAddRows="False" Background="{StaticResource PanelBackground}" ScrollViewer.VerticalScrollBarVisibility="Auto">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="CPU policy" Binding="{Binding Category}" Width="240"/>
-                <DataGridTextColumn Header="Current value" Binding="{Binding Value}" Width="*"/>
-              </DataGrid.Columns>
-            </DataGrid>
-            <Border Background="#182A3B" BorderBrush="#31516C" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,26,0,0">
-              <TextBlock Text="SAFETY  ·  No automatic service disabling, process termination, registry edits, voltage changes, overclocking or firmware modifications. Changes require confirmation and can be restored while the app remains open."
-                         TextWrapping="Wrap" Foreground="#C6D8EA"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Background="{StaticResource WindowBackground}" CanContentScroll="True">
+          <StackPanel Margin="30,26,30,36" MaxWidth="1280" HorizontalAlignment="Center">
+            <TextBlock Text="SYSTEM CONTROLS  /  POWER" FontSize="12" FontWeight="Bold"
+                       Foreground="{StaticResource Accent}"/>
+            <TextBlock Text="Power management" FontSize="29" FontWeight="SemiBold" Margin="0,7,0,0"/>
+            <TextBlock Text="Choose a Windows power profile or fine-tune processor behaviour. Original settings can be restored while this session remains open."
+                       TextWrapping="Wrap" Margin="0,7,0,22" Foreground="{StaticResource MutedText}"/>
+
+            <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="22" Margin="0,0,0,20">
+              <StackPanel>
+                <TextBlock Text="WINDOWS POWER PLAN" FontSize="12" FontWeight="Bold"
+                           Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="System-wide energy profile" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,5"/>
+                <TextBlock Text="Switch between balanced operation, maximum performance and power saving."
+                           Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                <WrapPanel Margin="0,0,0,16">
+                  <Button Content="Balanced" Click="Balanced_Click" Padding="17,10" Margin="0,0,9,6"/>
+                  <Button Content="High performance" Click="HighPerformance_Click" Padding="17,10" Margin="0,0,9,6"/>
+                  <Button Content="Power saver" Click="PowerSaver_Click" Padding="17,10" Margin="0,0,9,6"/>
+                  <Button Content="Restore previous plan" Click="RestorePower_Click" Padding="17,10" Margin="0,0,0,6"/>
+                </WrapPanel>
+                <DataGrid x:Name="PowerInfoGrid" MinHeight="104" MaxHeight="250"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          Background="{StaticResource PanelBackground}"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Power plan state" Binding="{Binding Category}" Width="280"/>
+                    <DataGridTextColumn Header="Current value" Binding="{Binding Value}" Width="*"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="22" Margin="0,0,0,20">
+              <StackPanel>
+                <TextBlock Text="PROCESSOR CONFIGURATION" FontSize="12" FontWeight="Bold"
+                           Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="Advanced CPU policy" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,5"/>
+                <TextBlock Text="These profiles adjust Windows processor energy preference, boost policy and core-parking thresholds. Battery/DC policy is not changed. Availability depends on the active plan, Windows version and firmware."
+                           TextWrapping="Wrap" Margin="0,0,0,14" Foreground="{StaticResource MutedText}"/>
+                <WrapPanel Margin="0,0,0,16">
+                  <Button Content="CPU Responsive" Click="Responsive_Click" Padding="17,10" Margin="0,0,9,6"/>
+                  <Button Content="CPU Balanced" Click="AdvancedBalanced_Click" Padding="17,10" Margin="0,0,9,6"/>
+                  <Button Content="Max Sustained CPU" Click="Sustained_Click" Padding="17,10" Margin="0,0,9,6"/>
+                  <Button Content="Restore CPU policy" Click="RestoreAdvanced_Click" Padding="17,10" Margin="0,0,0,6"/>
+                </WrapPanel>
+                <DataGrid x:Name="AdvancedInfoGrid" MinHeight="150" MaxHeight="340"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          Background="{StaticResource PanelBackground}"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="CPU policy" Binding="{Binding Category}" Width="280"/>
+                    <DataGridTextColumn Header="Current value" Binding="{Binding Value}" Width="*"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </StackPanel>
+            </Border>
+
+            <Border Background="#182A3B" BorderBrush="#31516C" BorderThickness="1"
+                    CornerRadius="10" Padding="17" Margin="0,2,0,0">
+              <StackPanel>
+                <TextBlock Text="SAFETY &amp; RESTORATION" FontSize="11" FontWeight="Bold"
+                           Foreground="{StaticResource Accent}" Margin="0,0,0,6"/>
+                <TextBlock Text="No automatic service disabling, process termination, registry edits, voltage changes, overclocking or firmware modifications. Changes require confirmation and can be restored while the app remains open."
+                           TextWrapping="Wrap" Foreground="#C6D8EA"/>
+              </StackPanel>
             </Border>
           </StackPanel>
         </ScrollViewer>
