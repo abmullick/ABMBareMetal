@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             }
 
             report.AppendLine();
-            report.AppendLine("OPTIMIZATION ADVISOR");
+            report.AppendLine("SYSTEM INVENTORY");\n            foreach (var row in _provider.CollectSystemInventory())\n                report.AppendLine($"{row.Category}: {row.Value}");\n            report.AppendLine();\n            report.AppendLine("OPTIMIZATION ADVISOR");
             foreach (var row in _provider.CollectAdvisorReport())
                 report.AppendLine($"{row.Category}: {row.Value}");
             report.AppendLine();
@@ -101,6 +101,23 @@ public partial class MainWindow : Window
         {
             MessageBox.Show($"Could not export diagnostics: {ex.Message}",
                 "ABM System Explorer", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void RefreshSystemView_Click(object sender, RoutedEventArgs e) => RefreshSystemInventory();
+
+    private void RefreshSystemInventory()
+    {
+        try
+        {
+            SystemViewStatus.Text = "Querying Windows hardware and operating-system inventory…";
+            SystemInventoryGrid.ItemsSource = _provider.CollectSystemInventory();
+            SystemViewStatus.Text = $"Read-only WMI inventory · {SystemInventoryGrid.Items.Count} properties · " +
+                                    $"Captured {DateTime.Now:T}. Some fields are hidden by firmware or Windows on certain devices.";
+        }
+        catch (Exception ex)
+        {
+            SystemViewStatus.Text = $"System inventory unavailable: {ex.Message}";
         }
     }
 
