@@ -19,7 +19,7 @@ typedef struct ABM_TELEMETRY_ROW {
 } ABM_TELEMETRY_ROW;
 
 ABM_BRIDGE_API int __cdecl ABM_CollectHardwareInventory(ABM_TELEMETRY_ROW *rows, int capacity);
-ABM_BRIDGE_API int __cdecl ABM_CollectGpuTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
+ABM_BRIDGE_API int __cdecl ABM_CollectSystemInventory(ABM_TELEMETRY_ROW *rows, int capacity);\nABM_BRIDGE_API int __cdecl ABM_CollectGpuTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
 ABM_BRIDGE_API unsigned int __cdecl ABM_NativeTelemetryAbiVersion(void);
 ABM_BRIDGE_API int __cdecl ABM_CollectAmdAdlxTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
 ABM_BRIDGE_API int __cdecl ABM_CollectIntelIgclTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
