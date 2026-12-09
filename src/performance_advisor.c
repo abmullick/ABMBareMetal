@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include "performance_advisor.h"
 #include "gpu_telemetry.h"
+#include "gpu_vendor_telemetry.h"
 #include "cpu_telemetry.h"
 
 #define SAMPLE_COUNT 30
@@ -51,6 +52,7 @@ void advisor_sample(void) {
     }
     sample_disk_counters();
     gpu_telemetry_sample();
+    gpu_vendor_telemetry_sample();
     cpu_telemetry_sample();
     ZeroMemory(&last_memory,sizeof(last_memory)); last_memory.dwLength=sizeof(last_memory);
     have_memory=GlobalMemoryStatusEx(&last_memory);
@@ -306,6 +308,7 @@ void collect_advisor_report(AdvisorAddRow add) {
 
     cpu_telemetry_report(add);
     gpu_telemetry_report(add);
+    gpu_vendor_telemetry_report(add);
     if(gpu_telemetry_memory_pressure()) {
         emit(add,L"GPU bottleneck assessment",L"Video-memory budget pressure detected on at least one adapter. This is memory pressure, not proof of GPU compute saturation.");
         emit(add,L"Recommendation 6 - GPU",L"Check the workload's texture, model and display-memory requirements; close unused GPU-heavy applications or lower application quality settings only if the workload is affected.");
