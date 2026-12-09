@@ -73,6 +73,21 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
         };
     }
 
+
+    public IReadOnlyList<NativeTelemetryRow> CollectAdvisorReport() =>
+        Collect(NativeMethods.CollectAdvisorReport);
+
+    public IReadOnlyList<NativeTelemetryRow> CollectPowerInfo() =>
+        Collect(NativeMethods.CollectPowerInfo);
+
+    public IReadOnlyList<NativeTelemetryRow> CollectAdvancedPowerInfo() =>
+        Collect(NativeMethods.CollectAdvancedPowerInfo);
+
+    public uint ApplyPowerProfile(int profile) => NativeMethods.ApplyPowerProfile(profile);
+    public uint RestorePowerProfile() => NativeMethods.RestorePowerProfile();
+    public uint ApplyAdvancedProfile(int profile) => NativeMethods.ApplyAdvancedProfile(profile);
+    public uint RestoreAdvancedProfile() => NativeMethods.RestoreAdvancedProfile();
+
     private static IReadOnlyList<NativeTelemetryRow> Collect(Func<NativeRow[], int, int> collector)
     {
         var buffer = new NativeRow[RowCapacity];
@@ -109,5 +124,27 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
 
         [DllImport(Library, EntryPoint = "ABM_CollectGpuTelemetry", CallingConvention = CallingConvention.Cdecl)]
         internal static extern int CollectGpuTelemetry([Out] NativeRow[] rows, int capacity);
+
+        [DllImport(Library, EntryPoint = "ABM_CollectAdvisorReport", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int CollectAdvisorReport([Out] NativeRow[] rows, int capacity);
+
+        [DllImport(Library, EntryPoint = "ABM_CollectPowerInfo", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int CollectPowerInfo([Out] NativeRow[] rows, int capacity);
+
+        [DllImport(Library, EntryPoint = "ABM_CollectAdvancedPowerInfo", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int CollectAdvancedPowerInfo([Out] NativeRow[] rows, int capacity);
+
+        [DllImport(Library, EntryPoint = "ABM_ApplyPowerProfile", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern uint ApplyPowerProfile(int profile);
+
+        [DllImport(Library, EntryPoint = "ABM_RestorePowerProfile", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern uint RestorePowerProfile();
+
+        [DllImport(Library, EntryPoint = "ABM_ApplyAdvancedProfile", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern uint ApplyAdvancedProfile(int profile);
+
+        [DllImport(Library, EntryPoint = "ABM_RestoreAdvancedProfile", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern uint RestoreAdvancedProfile();
+
     }
 }
