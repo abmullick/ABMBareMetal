@@ -15,9 +15,27 @@
     <Content Include="..\..\artifacts\native\x64\ABMSystemTelemetry.dll"
              Condition="Exists('..\..\artifacts\native\x64\ABMSystemTelemetry.dll')"
              Link="ABMSystemTelemetry.dll"
-             CopyToOutputDirectory="PreserveNewest" />
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\tools\Test-HardwareTelemetry.ps1"
              Link="Test-HardwareTelemetry.ps1"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- The native bridge is built separately by build-native-bridge.bat.
+       Copy it beside the managed executable for both build and publish outputs,
+       so DllImport("ABMSystemTelemetry.dll") resolves without manual copying. -->
+  <Target Name="CopyNativeTelemetryBridgeToBuildOutput" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\artifacts\native\x64\ABMSystemTelemetry.dll"
+          DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\artifacts\native\x64\ABMSystemTelemetry.dll')" />
+  </Target>
+
+  <Target Name="CopyNativeTelemetryBridgeToPublishOutput" AfterTargets="Publish">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\artifacts\native\x64\ABMSystemTelemetry.dll"
+          DestinationFolder="$(PublishDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(MSBuildProjectDirectory)\..\..\artifacts\native\x64\ABMSystemTelemetry.dll')" />
+  </Target>
 </Project>

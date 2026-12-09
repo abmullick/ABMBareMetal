@@ -35,4 +35,14 @@ if errorlevel 1 (
 )
 echo.
 echo Native telemetry bridge built: artifacts\native\x64\ABMSystemTelemetry.dll
+
+rem Keep the managed app's Release output ready to run; no manual DLL copy needed.
+set "MANAGED_OUTPUT=managed\ABMSystemExplorer\bin\x64\Release\net10.0-windows"
+if not exist "%MANAGED_OUTPUT%" mkdir "%MANAGED_OUTPUT%"
+copy /Y "artifacts\native\x64\ABMSystemTelemetry.dll" "%MANAGED_OUTPUT%\ABMSystemTelemetry.dll" >nul
+if errorlevel 1 (
+  echo ERROR: Native bridge built, but could not copy it to %MANAGED_OUTPUT%.
+  exit /b 1
+)
+echo Native telemetry bridge copied to: %MANAGED_OUTPUT%\ABMSystemTelemetry.dll
 endlocal
