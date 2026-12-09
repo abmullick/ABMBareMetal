@@ -169,6 +169,44 @@ void collect_wmi_inventory(WmiAddRow add_row) {
         {L"Speed", L"Link speed (bits/s)"},
         {L"PNPDeviceID", L"Plug-and-play ID"}
     };
+    static const WmiField computer_fields[] = {
+        {L"Manufacturer", L"Manufacturer"}, {L"Model", L"Model"},
+        {L"SystemType", L"System architecture"}, {L"TotalPhysicalMemory", L"Installed memory (bytes)"},
+        {L"Domain", L"Domain or workgroup"}, {L"NumberOfLogicalProcessors", L"Logical processors"},
+        {L"NumberOfProcessors", L"Physical processor packages"}
+    };
+    static const WmiField cpu_fields[] = {
+        {L"Name", L"Processor"}, {L"Manufacturer", L"Manufacturer"},
+        {L"NumberOfCores", L"Cores"}, {L"NumberOfLogicalProcessors", L"Logical processors"},
+        {L"MaxClockSpeed", L"Maximum clock (MHz)"}, {L"CurrentClockSpeed", L"Current clock (MHz)"},
+        {L"Architecture", L"Architecture code"}, {L"SocketDesignation", L"Socket"},
+        {L"L2CacheSize", L"L2 cache (KB)"}, {L"L3CacheSize", L"L3 cache (KB)"}
+    };
+    static const WmiField os_fields[] = {
+        {L"Caption", L"Windows edition"}, {L"Version", L"Version"},
+        {L"BuildNumber", L"Build"}, {L"OSArchitecture", L"OS architecture"},
+        {L"InstallDate", L"Install date"}, {L"LastBootUpTime", L"Last boot"},
+        {L"WindowsDirectory", L"Windows directory"}, {L"SystemDrive", L"System drive"},
+        {L"RegisteredUser", L"Registered user"}
+    };
+    static const WmiField volume_fields[] = {
+        {L"DeviceID", L"Drive"}, {L"VolumeName", L"Volume label"},
+        {L"FileSystem", L"File system"}, {L"Size", L"Capacity (bytes)"},
+        {L"FreeSpace", L"Free space (bytes)"}, {L"DriveType", L"Drive type"},
+        {L"Compressed", L"Compressed"}
+    };
+    static const WmiField battery_fields[] = {
+        {L"Name", L"Battery"}, {L"DeviceID", L"Device ID"},
+        {L"Status", L"Status"}, {L"Chemistry", L"Chemistry"},
+        {L"DesignCapacity", L"Design capacity (mWh)"},
+        {L"FullChargeCapacity", L"Full charge capacity (mWh)"}
+    };
+    static const WmiField netconfig_fields[] = {
+        {L"Description", L"Adapter"}, {L"DHCPEnabled", L"DHCP enabled"},
+        {L"IPAddress", L"IP address"}, {L"IPSubnet", L"Subnet"},
+        {L"DefaultIPGateway", L"Default gateway"}, {L"DNSServerSearchOrder", L"DNS servers"},
+        {L"MACAddress", L"MAC address"}
+    };
     static const WmiField pnp_fields[] = {
         {L"Name", L"Device name"},
         {L"Manufacturer", L"Manufacturer"},
@@ -177,6 +215,18 @@ void collect_wmi_inventory(WmiAddRow add_row) {
         {L"PNPDeviceID", L"Device ID"}
     };
 
+    query_class(services, L"SELECT * FROM Win32_ComputerSystem",
+                computer_fields, _countof(computer_fields), L"Computer", 1, add_row);
+    query_class(services, L"SELECT * FROM Win32_Processor",
+                cpu_fields, _countof(cpu_fields), L"Processor", 4, add_row);
+    query_class(services, L"SELECT * FROM Win32_OperatingSystem",
+                os_fields, _countof(os_fields), L"Operating system", 1, add_row);
+    query_class(services, L"SELECT * FROM Win32_LogicalDisk",
+                volume_fields, _countof(volume_fields), L"Logical volume", 16, add_row);
+    query_class(services, L"SELECT * FROM Win32_Battery",
+                battery_fields, _countof(battery_fields), L"Battery", 4, add_row);
+    query_class(services, L"SELECT * FROM Win32_NetworkAdapterConfiguration WHERE IPEnabled = TRUE",
+                netconfig_fields, _countof(netconfig_fields), L"Network configuration", 12, add_row);
     query_class(services, L"SELECT * FROM Win32_PhysicalMemory",
                 memory_fields, _countof(memory_fields), L"Memory module", 8, add_row);
     query_class(services, L"SELECT * FROM Win32_BaseBoard",
