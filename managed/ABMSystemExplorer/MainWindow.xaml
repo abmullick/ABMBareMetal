@@ -83,6 +83,29 @@
         <TextBlock Grid.Row="3" x:Name="StatusText" Text="Ready" Foreground="{StaticResource MutedText}" Margin="2,14,0,0"/>
     </Grid>
       </TabItem>
+      <TabItem Header="System View">
+        <DockPanel Margin="14">
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <DockPanel LastChildFill="False">
+              <StackPanel>
+                <TextBlock Text="SYSTEM INVENTORY" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="A detailed read-only view of your computer" FontSize="23" FontWeight="SemiBold" Margin="0,5,0,0"/>
+              </StackPanel>
+              <Button DockPanel.Dock="Right" Content="Refresh system inventory" Click="RefreshSystemView_Click" Padding="16,9" Margin="12,4,0,0"/>
+            </DockPanel>
+            <TextBlock x:Name="SystemViewStatus" Text="Inventory has not been collected yet." Foreground="{StaticResource MutedText}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+          <DataGrid x:Name="SystemInventoryGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                    CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                    Background="{StaticResource PanelBackground}" Foreground="{StaticResource PrimaryText}"
+                    BorderThickness="0" EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Component / property" Binding="{Binding Category}" Width="280"/>
+              <DataGridTextColumn Header="Detected value" Binding="{Binding Value}" Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
       <TabItem Header="Optimization Advisor">
         <DockPanel Margin="12">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
