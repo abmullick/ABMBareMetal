@@ -1,0 +1,53 @@
+using System.Windows;
+using System.Windows.Threading;
+using ABM.SystemExplorer.Telemetry;
+
+namespace ABM.SystemExplorer;
+
+public partial class MainWindow : Window
+{
+    private readonly IHardwareTelemetryProvider _provider = new WindowsTelemetryProvider();
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _timer.Tick += async (_, _) => await RefreshAsync();
+        Loaded += async (_, _) =>
+        {
+            await RefreshAsync();
+            _timer.Start();
+        };
+        Closed += (_, _) => _timer.Stop();
+    }
+
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            RefreshButton.IsEnabled = false;
+            var snapshot = await _provider.CaptureAsync();
+            CpuValue.Text = snapshot.CpuUtilizationPercent is double cpu
+                ? $"{cpu:F1}%" : "Sampling…";
+            MemoryValue.Text = snapshot.AvailablePhysicalMemoryBytes is ulong available
+                ? $"{available / 1024d / 1024 / 1024:F1} GB" : "Unavailable";
+            ProcessesGrid.ItemsSource = snapshot.TopProcesses.Select(p => new
+            {
+                p.Name, p.ProcessId,
+                WorkingSetDisplay = $"{p.WorkingSetBytes / 1024d / 1024:F0} MB"
+            }).ToArray();
+            StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
+                              $"{snapshot.Diagnostics.Count} diagnostic notes";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Telemetry error: {ex.Message}";
+        }
+        finally
+        {
+            RefreshButton.IsEnabled = true;
+        }
+    }
+}
