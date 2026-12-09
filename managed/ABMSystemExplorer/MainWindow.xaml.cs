@@ -16,6 +16,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await RefreshAsync();
+            RefreshPowerInfo();
             _timer.Start();
         };
         Closed += (_, _) => _timer.Stop();
@@ -41,6 +42,8 @@ public partial class MainWindow : Window
             }).ToArray();
             ProviderValue.Text = _provider.NativeStatus;
             NativeTelemetryGrid.ItemsSource = snapshot.NativeRows ?? Array.Empty<NativeTelemetryRow>();
+            if (_provider.NativeStatus.StartsWith("Native bridge active", StringComparison.Ordinal))
+                AdvisorGrid.ItemsSource = _provider.CollectAdvisorReport();
             StatusText.Text = $"Updated {snapshot.CapturedAt.ToLocalTime():T} · {_provider.Name} · " +
                               $"{snapshot.Diagnostics.Count} diagnostic notes";
         }
