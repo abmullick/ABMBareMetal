@@ -144,9 +144,7 @@ public partial class MainWindow : Window
     private void ApplyConfirmed(string title, string description, Func<uint> action)
     {
         var answer = MessageBox.Show(
-            $"{description}
-
-The app will save the original setting for restoration during this session. Continue?",
+            $"{description}\n\nThe app will save the original setting for restoration during this session. Continue?",
             title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes) return;
         try
