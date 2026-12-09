@@ -60,9 +60,10 @@ unsigned int __cdecl ABM_NativeTelemetryAbiVersion(void) {
     return 1;
 }
 
+void __cdecl ABM_SampleAdvisor(void) { advisor_sample(); }
+
 int __cdecl ABM_CollectAdvisorReport(ABM_TELEMETRY_ROW *rows, int capacity) {
     if (!begin_collection(rows, capacity)) return 0;
-    advisor_sample();
     collect_advisor_report(append_row);
     g_rows = NULL; g_capacity = 0;
     return g_count;
