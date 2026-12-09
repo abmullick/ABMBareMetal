@@ -175,6 +175,13 @@ public partial class MainWindow : Window
         }
     }
 
+    // Advisor action shortcuts reuse the same confirmation and restore safeguards as Power Tuning.
+    private void AdvisorResponsive_Click(object sender, RoutedEventArgs e) => Responsive_Click(sender, e);
+    private void AdvisorBalanced_Click(object sender, RoutedEventArgs e) => AdvancedBalanced_Click(sender, e);
+    private void AdvisorSustained_Click(object sender, RoutedEventArgs e) => Sustained_Click(sender, e);
+    private void AdvisorRestoreCpu_Click(object sender, RoutedEventArgs e) => RestoreAdvanced_Click(sender, e);
+    private void AdvisorRestorePower_Click(object sender, RoutedEventArgs e) => RestorePower_Click(sender, e);
+
     private void Balanced_Click(object sender, RoutedEventArgs e) =>
         ApplyConfirmed("Balanced power plan", "Switch the active Windows power plan to Balanced.", () => _provider.ApplyPowerProfile(0));
     private void HighPerformance_Click(object sender, RoutedEventArgs e) =>
