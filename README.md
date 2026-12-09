@@ -39,20 +39,25 @@ A Windows 11 system-inventory and safe performance-tuning utility. The existing 
 A new WPF desktop project is being introduced under `managed/ABMSystemExplorer` using .NET 10 for Windows. This is an incremental migration: the existing C/Win32 executable and its inventory, tuning and advisor modules remain available and are not replaced by this initial shell.
 
 The managed application currently includes:
-- A dark WPF dashboard and a provider-neutral telemetry contract
+- A dark WPF dashboard and provider-neutral telemetry contracts
 - A baseline Win32 provider using `GetSystemTimes` and `GlobalMemoryStatusEx`
-- Top processes by working-set size (protected or exited processes may be omitted)
-- Explicit unavailable states for generic CPU package temperature
-- A vendor-provider capability boundary for NVIDIA NVML, AMD ADLX and Intel IGCL
+- Interval-based process CPU share and working-set measurements
+- A versioned C ABI in `native/` that exposes existing native collectors to .NET without rewriting them
+- DXGI adapter/output inventory and local/non-local video-memory budget telemetry
+- PDH GPU engine activity and per-process GPU engine attribution
+- Optional NVIDIA NVML temperature and graphics/memory clock snapshots when `nvml.dll` is available
+- Physical-drive and mounted-volume inventory from the existing Win32 storage collector
+- Explicit unavailable states when the native DLL, driver counters or vendor sensors are unavailable
 
-The next migration stages will move existing inventory and advisor capabilities behind the shared provider contracts, then add vendor providers using their official SDK interfaces. The initial managed shell does not yet replace the existing native feature set or provide AMD/Intel sensor readings.
+The native bridge is x64 and dynamically loaded. The WPF app remains usable with managed CPU/memory telemetry if the bridge is missing. AMD ADLX and Intel IGCL vendor sensor providers are still planned; this bridge does not claim to provide them.
 
-Build the managed desktop application on Windows with:
-```powershell
+Build the integrated desktop application on Windows from an x64 Native Tools Command Prompt:
+```bat
+build-native-bridge.bat
 dotnet build managed/ABMSystemExplorer/ABMSystemExplorer.csproj --configuration Release
 ```
 
-A dedicated Windows GitHub Actions workflow builds the WPF project.
+The bridge is copied beside the WPF executable when present. The dedicated Windows GitHub Actions workflow builds the native DLL first, then the WPF project.
 
 ## Build
 
