@@ -74,7 +74,7 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
     }
 
 
-    public void SampleAdvisor() => NativeMethods.SampleAdvisor();
+    public IReadOnlyList<NativeTelemetryRow> CollectSystemInventory() =>\n        Collect(NativeMethods.CollectSystemInventory);\n\n    public void SampleAdvisor() => NativeMethods.SampleAdvisor();
 
     public IReadOnlyList<NativeTelemetryRow> CollectAdvisorReport() =>
         Collect(NativeMethods.CollectAdvisorReport);
@@ -124,7 +124,7 @@ public sealed class NativeTelemetryProvider : IHardwareTelemetryProvider
         [DllImport(Library, EntryPoint = "ABM_CollectHardwareInventory", CallingConvention = CallingConvention.Cdecl)]
         internal static extern int CollectHardwareInventory([Out] NativeRow[] rows, int capacity);
 
-        [DllImport(Library, EntryPoint = "ABM_CollectGpuTelemetry", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Library, EntryPoint = "ABM_CollectSystemInventory", CallingConvention = CallingConvention.Cdecl)]\n        internal static extern int CollectSystemInventory([Out] NativeRow[] rows, int capacity);\n\n        [DllImport(Library, EntryPoint = "ABM_CollectGpuTelemetry", CallingConvention = CallingConvention.Cdecl)]
         internal static extern int CollectGpuTelemetry([Out] NativeRow[] rows, int capacity);
 
         [DllImport(Library, EntryPoint = "ABM_SampleAdvisor", CallingConvention = CallingConvention.Cdecl)]
