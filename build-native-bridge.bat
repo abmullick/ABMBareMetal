@@ -14,7 +14,7 @@ cl /nologo /std:c11 /LD /O2 /utf-8 /W4 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEA
   /Fo:artifacts\native\x64\ ^
   /Fe:artifacts\native\x64\ABMSystemTelemetry.dll ^
   native\telemetry_bridge.c src\gpu_info.c src\storage_info.c src\gpu_telemetry.c src\gpu_vendor_telemetry.c ^
-  /link dxgi.lib dxguid.lib pdh.lib
+  /link dxgi.lib dxguid.lib pdh.lib psapi.lib powrprof.lib ole32.lib oleaut32.lib wbemuuid.lib
 
 if errorlevel 1 (
   echo.
