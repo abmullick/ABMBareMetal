@@ -131,8 +131,13 @@ try {
 }
 
 $report.Add("=== Runtime DLL presence ===")
-@("amdadlx64.dll", "ControlLib.dll", "ze_loader.dll", "ze_intel_gpu64.dll", "nvml.dll") | ForEach-Object {
-    $report.Add("$_ : " + [string]([bool](Get-Command where.exe -ErrorAction SilentlyContinue | Out-Null; where.exe $_ 2>$null)))
+@("ADLX.dll", "ADLX64.dll", "ControlLib.dll", "ze_loader.dll", "ze_intel_gpu64.dll", "nvml.dll") | ForEach-Object {
+    $dllName = $_
+    $present = $false
+    foreach ($directory in ($env:PATH -split ";")) {
+        if ($directory -and (Test-Path -LiteralPath (Join-Path $directory $dllName))) { $present = $true; break }
+    }
+    $report.Add("$dllName : $present (PATH lookup)")
 }
 
 $report.Add("")
