@@ -152,6 +152,24 @@
               </StackPanel>
               <Button Content="Reassess system" Click="AdvisorRefresh_Click" Padding="16,9" Margin="18,8,0,0"/>
             </DockPanel>
+            <Border Background="#142B3D" BorderBrush="{StaticResource Accent}" BorderThickness="1"
+                    CornerRadius="12" Padding="16" Margin="0,14,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="TOP RECOMMENDATION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
+                  <TextBlock x:Name="RecommendationTitle" Text="Collecting advisor findings…" FontSize="18"
+                             FontWeight="SemiBold" Margin="0,5,0,0"/>
+                  <TextBlock x:Name="RecommendationReason" Text="The advisor will identify a supported action when the evidence is sufficient."
+                             Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,12,0"/>
+                  <TextBlock x:Name="RecommendationImpact" Text="No changes are made until you confirm."
+                             Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,7,0,0"/>
+                </StackPanel>
+                <Button x:Name="ApplyRecommendationButton" Grid.Column="1" Content="Apply recommendation"
+                        Click="ApplyRecommendation_Click" Padding="16,11" VerticalAlignment="Center"
+                        IsEnabled="False" Background="#123A58" BorderBrush="{StaticResource Accent}"/>
+              </Grid>
+            </Border>
             <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,14,0,0">
               <StackPanel>
