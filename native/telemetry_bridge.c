@@ -47,6 +47,10 @@ int __cdecl ABM_CollectGpuTelemetry(ABM_TELEMETRY_ROW *rows, int capacity) {
     gpu_vendor_telemetry_sample();
     gpu_telemetry_report(append_row);
     gpu_vendor_telemetry_report(append_row);
+    int amd_count = ABM_CollectAmdAdlxTelemetry(rows + g_count, g_capacity - g_count);
+    if (amd_count > 0) g_count += amd_count;
+    int intel_count = ABM_CollectIntelIgclTelemetry(rows + g_count, g_capacity - g_count);
+    if (intel_count > 0) g_count += intel_count;
     g_rows = NULL;
     g_capacity = 0;
     return g_count;
