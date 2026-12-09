@@ -9,4 +9,10 @@
     <AssemblyName>ABMSystemExplorer</AssemblyName>
     <RootNamespace>ABM.SystemExplorer</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\artifacts\native\x64\ABMSystemTelemetry.dll"
+             Condition="Exists('..\..\artifacts\native\x64\ABMSystemTelemetry.dll')"
+             Link="ABMSystemTelemetry.dll"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
