@@ -4,6 +4,12 @@ on:
   push:
     paths:
       - 'managed/**'
+      - 'native/**'
+      - 'src/gpu_info.*'
+      - 'src/storage_info.*'
+      - 'src/gpu_telemetry.*'
+      - 'src/gpu_vendor_telemetry.*'
+      - 'build-native-bridge.bat'
       - '.github/workflows/dotnet-windows.yml'
   pull_request:
     paths:
@@ -20,5 +26,12 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build native telemetry bridge
+        shell: cmd
+        run: build-native-bridge.bat
       - name: Build WPF application
         run: dotnet build managed/ABMSystemExplorer/ABMSystemExplorer.csproj --configuration Release
