@@ -16,5 +16,8 @@
              Condition="Exists('..\..\artifacts\native\x64\ABMSystemTelemetry.dll')"
              Link="ABMSystemTelemetry.dll"
              CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\tools\Test-HardwareTelemetry.ps1"
+             Link="Test-HardwareTelemetry.ps1"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
