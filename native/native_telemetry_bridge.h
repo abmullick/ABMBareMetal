@@ -1,0 +1,28 @@
+#ifndef ABM_NATIVE_TELEMETRY_BRIDGE_H
+#define ABM_NATIVE_TELEMETRY_BRIDGE_H
+
+#include <windows.h>
+
+#ifdef ABM_NATIVE_BRIDGE_EXPORTS
+#define ABM_BRIDGE_API __declspec(dllexport)
+#else
+#define ABM_BRIDGE_API __declspec(dllimport)
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct ABM_TELEMETRY_ROW {
+    wchar_t key[128];
+    wchar_t value[512];
+} ABM_TELEMETRY_ROW;
+
+ABM_BRIDGE_API int __cdecl ABM_CollectHardwareInventory(ABM_TELEMETRY_ROW *rows, int capacity);
+ABM_BRIDGE_API int __cdecl ABM_CollectGpuTelemetry(ABM_TELEMETRY_ROW *rows, int capacity);
+ABM_BRIDGE_API unsigned int __cdecl ABM_NativeTelemetryAbiVersion(void);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
