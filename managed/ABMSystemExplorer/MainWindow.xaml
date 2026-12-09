@@ -4,7 +4,9 @@
         Title="ABM System Explorer" Height="760" Width="1180"
         MinHeight="620" MinWidth="900" Background="{StaticResource WindowBackground}"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="24">
+    <TabControl Margin="24">
+      <TabItem Header="Dashboard">
+       <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -78,4 +80,55 @@
         </Grid>
         <TextBlock Grid.Row="3" x:Name="StatusText" Text="Ready" Foreground="{StaticResource MutedText}" Margin="2,14,0,0"/>
     </Grid>
-</Window>
+      </TabItem>
+      <TabItem Header="Optimization Advisor">
+        <DockPanel Margin="12">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <TextBlock Text="Live evidence-led assessment" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <Button Content="Sample now" Click="AdvisorRefresh_Click" Padding="16,8" Margin="18,0,0,0"/>
+          </StackPanel>
+          <DataGrid x:Name="AdvisorGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                    CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Measurement / recommendation" Binding="{Binding Category}" Width="260"/>
+              <DataGridTextColumn Header="Evidence and guidance" Binding="{Binding Value}" Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Power Tuning">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="18" MaxWidth="900">
+            <TextBlock Text="Windows power plan" FontSize="21" FontWeight="SemiBold"/>
+            <TextBlock Text="Changes the active Windows power plan. The original plan is retained for restoration during this app session." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{StaticResource MutedText}"/>
+            <WrapPanel Margin="0,0,0,12">
+              <Button Content="Balanced" Click="Balanced_Click" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="High performance" Click="HighPerformance_Click" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="Power saver" Click="PowerSaver_Click" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="Restore previous plan" Click="RestorePower_Click" Padding="16,9"/>
+            </WrapPanel>
+            <DataGrid x:Name="PowerInfoGrid" Height="100" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Margin="0,0,0,24">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Power plan state" Binding="{Binding Category}" Width="240"/>
+                <DataGridTextColumn Header="Current value" Binding="{Binding Value}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="Advanced CPU policy (AC power only)" FontSize="21" FontWeight="SemiBold"/>
+            <TextBlock Text="These profiles adjust Windows processor energy preference, boost policy and core-parking thresholds. Battery/DC policy is not changed. Availability depends on the active plan, Windows version and firmware." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{StaticResource MutedText}"/>
+            <WrapPanel Margin="0,0,0,12">
+              <Button Content="CPU Responsive" Click="Responsive_Click" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="CPU Balanced" Click="AdvancedBalanced_Click" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="Max Sustained CPU" Click="Sustained_Click" Padding="16,9" Margin="0,0,8,0"/>
+              <Button Content="Restore CPU policy" Click="RestoreAdvanced_Click" Padding="16,9"/>
+            </WrapPanel>
+            <DataGrid x:Name="AdvancedInfoGrid" Height="130" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="CPU policy" Binding="{Binding Category}" Width="240"/>
+                <DataGridTextColumn Header="Current value" Binding="{Binding Value}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="Safety: no automatic service disabling, process termination, registry edits, voltage changes, overclocking or firmware modifications. Changes require confirmation and can be restored while the app remains open." TextWrapping="Wrap" Margin="0,18,0,0" Foreground="{StaticResource MutedText}"/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
