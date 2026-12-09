@@ -8,6 +8,7 @@ $ErrorActionPreference = "Stop"
 $BridgePath = [IO.Path]::GetFullPath($BridgePath)
 if (-not (Test-Path -LiteralPath $BridgePath)) {
     $candidates = @(
+        (Join-Path $PSScriptRoot "ABMSystemTelemetry.dll"),
         (Join-Path $PSScriptRoot "..\managed\ABMSystemExplorer\bin\x64\Release\net10.0-windows\ABMSystemTelemetry.dll"),
         (Join-Path $PSScriptRoot "..\managed\ABMSystemExplorer\bin\Release\net10.0-windows\ABMSystemTelemetry.dll")
     )
